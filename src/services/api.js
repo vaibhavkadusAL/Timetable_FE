@@ -226,14 +226,36 @@ export const api = {
 
   resetTimetable: () => fetch(`${API_BASE}/timetable/reset`, { method: 'POST', headers: getHeaders() }).then(handleResponse),
 
-  // Offline AI/ML Chatbot
-  queryChatbot: (query) => fetch(`${API_BASE}/chatbot/query`, {
+  // TARA: Offline AI/ML Academic Assistant
+  queryChatbot: (query, sessionId) => fetch(`${API_BASE}/chatbot/query`, {
     method: 'POST',
     headers: getHeaders(),
-    body: JSON.stringify({ query })
+    body: JSON.stringify({ query, sessionId })
   }).then(handleResponse),
 
-  runChatbotEvaluation: () => fetch(`${API_BASE}/chatbot/test-suite`, { headers: getHeaders() }).then(handleResponse),
+  submitChatbotFeedback: (feedbackData) => fetch(`${API_BASE}/chatbot/feedback`, {
+    method: 'POST',
+    headers: getHeaders(),
+    body: JSON.stringify(feedbackData)
+  }).then(handleResponse),
+
+  getChatbotFeedback: () => fetch(`${API_BASE}/chatbot/feedback`, {
+    headers: getHeaders()
+  }).then(handleResponse),
+
+  approveChatbotFeedback: (id, payload = {}) => fetch(`${API_BASE}/chatbot/feedback/${id}/approve`, {
+    method: 'POST',
+    headers: getHeaders(),
+    body: JSON.stringify(payload)
+  }).then(handleResponse),
+
+  getChatbotTrainingMetrics: () => fetch(`${API_BASE}/chatbot/training-metrics`, {
+    headers: getHeaders()
+  }).then(handleResponse),
+
+  runChatbotEvaluation: () => fetch(`${API_BASE}/chatbot/test-suite`, {
+    headers: getHeaders()
+  }).then(handleResponse),
 
   // CSV Hub
   exportTimetableCsvUrl: `${API_BASE}/csv/export/timetable`,

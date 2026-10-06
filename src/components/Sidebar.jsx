@@ -140,7 +140,7 @@ export default function Sidebar({ activeTab, onSelectTab, currentUser }) {
               id="nav-chatbot-btn"
             >
               <Bot size={18} />
-              <span>Offline AI Benchmark</span>
+              <span>TARA Training Center</span>
             </button>
             <button
               className={`nav-item ${activeTab === 'backup-restore' ? 'active' : ''}`}
@@ -192,7 +192,7 @@ export default function Sidebar({ activeTab, onSelectTab, currentUser }) {
               id="nav-teacher-chatbot-btn"
             >
               <Bot size={18} />
-              <span>Offline AI Assistant</span>
+              <span>TARA Assistant</span>
             </button>
           </>
         )}

@@ -34,7 +34,7 @@ export default function Navbar({ currentUser, onSwitchRole, onLogout, theme, onT
         </div>
         <div className="badge badge-info">
           <Sparkles size={14} />
-          <span>Offline Chatbot (100% Accuracy)</span>
+          <span>TARA Assistant (100% Offline)</span>
         </div>
       </div>
 
