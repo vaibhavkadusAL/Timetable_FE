@@ -25,6 +25,7 @@ export default function AcademicSetupView({ onRefreshData }) {
 
   // New Year Form State
   const [newYearName, setNewYearName] = useState('2026-27');
+  const [newYearTerm, setNewYearTerm] = useState('ODD_SEMESTER');
   const [newYearStart, setNewYearStart] = useState('2026-07-01');
   const [newYearEnd, setNewYearEnd] = useState('2027-06-30');
   const [newYearIsCurrent, setNewYearIsCurrent] = useState(false);
@@ -63,7 +64,9 @@ export default function AcademicSetupView({ onRefreshData }) {
     setError(null);
     try {
       await api.createAcademicYear({
+        yearCode: newYearName,
         yearName: newYearName,
+        term: newYearTerm || 'ODD_SEMESTER',
         startDate: newYearStart,
         endDate: newYearEnd,
         isCurrent: newYearIsCurrent
@@ -106,7 +109,9 @@ export default function AcademicSetupView({ onRefreshData }) {
     try {
       await api.createDepartment({
         code: deptCode.toUpperCase(),
+        departmentCode: deptCode.toUpperCase(),
         name: deptName,
+        departmentName: deptName,
         building: deptBuilding,
         floor: deptFloor,
         description: deptDesc,
@@ -227,6 +232,7 @@ export default function AcademicSetupView({ onRefreshData }) {
                 <thead>
                   <tr style={{ background: 'rgba(255,255,255,0.02)', borderBottom: '1px solid #334155' }}>
                     <th style={{ padding: '12px 16px', fontSize: '0.8rem', color: '#94a3b8' }}>CYCLE NAME</th>
+                    <th style={{ padding: '12px 16px', fontSize: '0.8rem', color: '#94a3b8' }}>TERM / SEM</th>
                     <th style={{ padding: '12px 16px', fontSize: '0.8rem', color: '#94a3b8' }}>START DATE</th>
                     <th style={{ padding: '12px 16px', fontSize: '0.8rem', color: '#94a3b8' }}>END DATE</th>
                     <th style={{ padding: '12px 16px', fontSize: '0.8rem', color: '#94a3b8' }}>STATUS</th>
@@ -237,7 +243,12 @@ export default function AcademicSetupView({ onRefreshData }) {
                   {years.map((yr) => (
                     <tr key={yr.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', background: yr.isCurrent ? 'rgba(99, 102, 241, 0.08)' : 'transparent' }}>
                       <td style={{ padding: '14px 16px', fontWeight: 700, color: '#ffffff', fontSize: '0.92rem' }}>
-                        {yr.yearName}
+                        {yr.yearCode || yr.yearName || '2026-27'}
+                      </td>
+                      <td style={{ padding: '14px 16px', color: '#a5b4fc', fontSize: '0.82rem', fontWeight: 600 }}>
+                        <span style={{ padding: '2px 8px', borderRadius: '6px', background: 'rgba(99, 102, 241, 0.15)', border: '1px solid rgba(99, 102, 241, 0.3)' }}>
+                          {yr.term || 'ODD_SEMESTER'}
+                        </span>
                       </td>
                       <td style={{ padding: '14px 16px', color: '#cbd5e1', fontSize: '0.85rem' }}>{yr.startDate || '2026-07-01'}</td>
                       <td style={{ padding: '14px 16px', color: '#cbd5e1', fontSize: '0.85rem' }}>{yr.endDate || '2027-06-30'}</td>
@@ -295,6 +306,19 @@ export default function AcademicSetupView({ onRefreshData }) {
                   required
                   style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', background: '#0f172a', border: '1px solid #334155', color: '#fff', fontSize: '0.88rem', boxSizing: 'border-box' }}
                 />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#94a3b8', marginBottom: '4px' }}>Term / Semester Type</label>
+                <select
+                  value={newYearTerm}
+                  onChange={(e) => setNewYearTerm(e.target.value)}
+                  style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', background: '#0f172a', border: '1px solid #334155', color: '#fff', fontSize: '0.88rem', boxSizing: 'border-box' }}
+                >
+                  <option value="ODD_SEMESTER">Odd Semester (Jul - Dec)</option>
+                  <option value="EVEN_SEMESTER">Even Semester (Jan - Jun)</option>
+                  <option value="ANNUAL">Annual Academic Year</option>
+                  <option value="SUMMER_TERM">Summer Term</option>
+                </select>
               </div>
               <div>
                 <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#94a3b8', marginBottom: '4px' }}>Start Date</label>
