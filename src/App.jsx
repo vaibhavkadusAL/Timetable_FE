@@ -14,12 +14,20 @@ import OfflineChatbotWidget from './components/OfflineChatbotWidget';
 import CsvDataHub from './components/CsvDataHub';
 import MarketResearchView from './components/MarketResearchView';
 import AuditTrailView from './components/AuditTrailView';
-import AuthModal from './components/AuthModal';
+import AcademicSetupView from './components/AcademicSetupView';
+import WorkloadReportView from './components/WorkloadReportView';
+import RoomUtilizationReportView from './components/RoomUtilizationReportView';
+import QrTimetableGeneratorView from './components/QrTimetableGeneratorView';
+import BackupRestoreView from './components/BackupRestoreView';
+import HodLoginPage from './components/HodLoginPage';
+import TeacherLoginPage from './components/TeacherLoginPage';
+import StudentTimetablePublicView from './components/StudentTimetablePublicView';
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState(null);
   const [activeTab, setActiveTab] = useState('dashboard');
   const [theme, setTheme] = useState('dark');
+  const [currentRoute, setCurrentRoute] = useState(window.location.pathname || '/');
 
   // Master Data Cache
   const [rooms, setRooms] = useState([]);
@@ -36,23 +44,44 @@ export default function App() {
     document.documentElement.setAttribute('data-theme', theme);
   }, [theme]);
 
+  // Handle URL navigation and browser back/forward
+  useEffect(() => {
+    const handlePopState = () => {
+      setCurrentRoute(window.location.pathname);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  const navigateTo = (route) => {
+    let path = route;
+    if (route === 'hod-login') path = '/hod-login';
+    else if (route === 'teacher-login') path = '/teacher-login';
+    else if (route === 'public-timetable' || route === 'timetable') path = '/timetable';
+    else if (route.startsWith('/')) path = route;
+
+    window.history.pushState({}, '', path);
+    setCurrentRoute(path);
+  };
+
   // Check login on startup
   useEffect(() => {
     const savedUser = api.getCurrentUser();
     if (savedUser) {
       setCurrentUser(savedUser);
-      if (savedUser.role !== 'ROLE_SUPER_USER') {
-        setActiveTab('timetable');
+      const isHOD = savedUser.role === 'ROLE_SUPER_USER' || savedUser.role === 'ROLE_ADMIN' || savedUser.role === 'ROLE_HOD';
+      if (!isHOD && (activeTab !== 'faculty-portal' && activeTab !== 'timetable' && activeTab !== 'chatbot')) {
+        setActiveTab('faculty-portal');
       }
     } else {
-      // Auto login as demo Super User on initial load for instant demoing!
+      // Default to initial demo login as admin for instant demo evaluation if on root
       api.login('admin', 'admin123')
         .then((data) => {
           setCurrentUser(data);
           loadMasterData();
         })
         .catch(() => {
-          // fallback to auth modal if not auto-logged
+          // If auto login fails, user can use login portals
         });
     }
   }, []);
@@ -99,10 +128,13 @@ export default function App() {
       if (username === 'admin') pass = 'admin123';
       const data = await api.login(username, pass);
       setCurrentUser(data);
-      if (data.role === 'ROLE_SUPER_USER') {
+      const isHOD = data.role === 'ROLE_SUPER_USER' || data.role === 'ROLE_ADMIN' || data.role === 'ROLE_HOD';
+      if (isHOD) {
         setActiveTab('dashboard');
+        navigateTo('/hod/dashboard');
       } else {
-        setActiveTab('timetable');
+        setActiveTab('faculty-portal');
+        navigateTo('/teacher/dashboard');
       }
       loadMasterData();
     } catch (err) {
@@ -113,28 +145,78 @@ export default function App() {
   const handleLogout = () => {
     api.logout();
     setCurrentUser(null);
+    navigateTo('/hod-login');
   };
 
-  const handleLoginSuccess = (user) => {
+  const handleLoginSuccess = (user, roleType = 'HOD') => {
     setCurrentUser(user);
-    if (user.role === 'ROLE_SUPER_USER') {
+    const isHOD = user.role === 'ROLE_SUPER_USER' || user.role === 'ROLE_ADMIN' || user.role === 'ROLE_HOD';
+    if (isHOD) {
       setActiveTab('dashboard');
+      navigateTo('/hod/dashboard');
     } else {
-      setActiveTab('timetable');
+      setActiveTab('faculty-portal');
+      navigateTo('/teacher/dashboard');
     }
     loadMasterData();
   };
 
+  // Check if current route is a dedicated public page
+  if (currentRoute === '/hod-login') {
+    return (
+      <HodLoginPage
+        onLoginSuccess={(user) => handleLoginSuccess(user, 'HOD')}
+        onNavigate={navigateTo}
+      />
+    );
+  }
+
+  if (currentRoute === '/teacher-login') {
+    return (
+      <TeacherLoginPage
+        onLoginSuccess={(user) => handleLoginSuccess(user, 'TEACHER')}
+        onNavigate={navigateTo}
+      />
+    );
+  }
+
+  if (currentRoute === '/timetable' || currentRoute.startsWith('/public/')) {
+    // Parse possible room or batch query params or path
+    const urlParams = new URLSearchParams(window.location.search);
+    const initialRoom = urlParams.get('room') || (currentRoute.startsWith('/public/room/') ? decodeURIComponent(currentRoute.replace('/public/room/', '')) : null);
+    const initialBatch = urlParams.get('batch') || (currentRoute.startsWith('/public/batch/') ? currentRoute.replace('/public/batch/', '') : null);
+
+    return (
+      <StudentTimetablePublicView
+        onNavigate={navigateTo}
+        initialRoom={initialRoom}
+        initialBatchId={initialBatch}
+      />
+    );
+  }
+
+  // If user is not logged in and not on public pages, show HOD login by default
+  if (!currentUser) {
+    return (
+      <HodLoginPage
+        onLoginSuccess={(user) => handleLoginSuccess(user, 'HOD')}
+        onNavigate={navigateTo}
+      />
+    );
+  }
+
+  const isSuperUser = currentUser.role === 'ROLE_SUPER_USER' || currentUser.role === 'ROLE_ADMIN' || currentUser.role === 'ROLE_HOD';
+
+  // Role Guard: If teacher tries to view an admin tab, redirect to faculty portal
+  const effectiveTab = (!isSuperUser && (activeTab !== 'faculty-portal' && activeTab !== 'timetable' && activeTab !== 'chatbot'))
+    ? 'faculty-portal'
+    : activeTab;
+
   return (
     <div className="app-layout" id="app-root-layout">
-      {/* Show Auth Modal if not logged in */}
-      {!currentUser && (
-        <AuthModal onLoginSuccess={handleLoginSuccess} />
-      )}
-
       {/* Sidebar Navigation */}
       <Sidebar
-        activeTab={activeTab}
+        activeTab={effectiveTab}
         onSelectTab={setActiveTab}
         currentUser={currentUser}
       />
@@ -147,101 +229,129 @@ export default function App() {
           onLogout={handleLogout}
           theme={theme}
           onToggleTheme={handleToggleTheme}
+          onNavigate={navigateTo}
         />
 
         <main className="content-body" id="main-content-body">
-          {/* Tab 1: Dashboard */}
-          {activeTab === 'dashboard' && (
-            <DashboardView
-              rooms={rooms}
-              labs={labs}
-              batches={batches}
-              subjects={subjects}
-              faculty={facultyList}
-              onNavigate={setActiveTab}
-            />
+          {/* HOD & Admin Views */}
+          {isSuperUser && (
+            <>
+              {effectiveTab === 'dashboard' && (
+                <DashboardView
+                  rooms={rooms}
+                  labs={labs}
+                  batches={batches}
+                  subjects={subjects}
+                  faculty={facultyList}
+                  onNavigate={setActiveTab}
+                />
+              )}
+
+              {effectiveTab === 'academic-setup' && (
+                <AcademicSetupView onRefreshData={loadMasterData} />
+              )}
+
+              {effectiveTab === 'master-data' && (
+                <MasterDataView
+                  rooms={rooms}
+                  labs={labs}
+                  batches={batches}
+                  subjects={subjects}
+                  periods={periods}
+                  allocations={allocations}
+                  onRefreshData={loadMasterData}
+                />
+              )}
+
+              {effectiveTab === 'faculty' && (
+                <FacultyView
+                  faculty={facultyList}
+                  subjects={subjects}
+                  batches={batches}
+                  onRefreshData={loadMasterData}
+                />
+              )}
+
+              {effectiveTab === 'generation' && (
+                <TimetableGenerationStudio
+                  onNavigate={setActiveTab}
+                  onRefreshData={loadMasterData}
+                />
+              )}
+
+              {effectiveTab === 'timetable' && (
+                <TimetableExplorerView
+                  currentUser={currentUser}
+                  batches={batches}
+                  faculty={facultyList}
+                  rooms={rooms}
+                  labs={labs}
+                />
+              )}
+
+              {effectiveTab === 'adjustments' && (
+                <ManualAdjustmentStudio
+                  batches={batches}
+                  faculty={facultyList}
+                  rooms={rooms}
+                  labs={labs}
+                  onRefreshData={loadMasterData}
+                />
+              )}
+
+              {effectiveTab === 'workload-report' && (
+                <WorkloadReportView />
+              )}
+
+              {effectiveTab === 'utilization-report' && (
+                <RoomUtilizationReportView />
+              )}
+
+              {effectiveTab === 'qr-timetables' && (
+                <QrTimetableGeneratorView
+                  rooms={rooms}
+                  labs={labs}
+                  batches={batches}
+                />
+              )}
+
+              {effectiveTab === 'csv' && (
+                <CsvDataHub onRefreshData={loadMasterData} />
+              )}
+
+              {effectiveTab === 'chatbot' && (
+                <ChatbotBenchmarkView />
+              )}
+
+              {effectiveTab === 'backup-restore' && (
+                <BackupRestoreView onRefreshData={loadMasterData} />
+              )}
+
+              {effectiveTab === 'audit' && (
+                <AuditTrailView />
+              )}
+
+              {effectiveTab === 'market-research' && (
+                <MarketResearchView />
+              )}
+            </>
           )}
 
-          {/* Tab 2: Master Data */}
-          {activeTab === 'master-data' && (
-            <MasterDataView
-              rooms={rooms}
-              labs={labs}
-              batches={batches}
-              subjects={subjects}
-              periods={periods}
-              allocations={allocations}
-              onRefreshData={loadMasterData}
-            />
-          )}
+          {/* Teacher Views (Owner-isolated) */}
+          {!isSuperUser && (
+            <>
+              {effectiveTab === 'faculty-portal' && (
+                <TeacherPortalView currentUser={currentUser} />
+              )}
 
-          {/* Tab 3: Faculty Management */}
-          {activeTab === 'faculty' && (
-            <FacultyView
-              faculty={facultyList}
-              subjects={subjects}
-              batches={batches}
-              onRefreshData={loadMasterData}
-            />
-          )}
+              {effectiveTab === 'timetable' && (
+                <TeacherPortalView currentUser={currentUser} />
+              )}
 
-          {/* Tab 4: Teacher Self-Service Portal */}
-          {activeTab === 'faculty-portal' && (
-            <TeacherPortalView
-              currentUser={currentUser}
-              subjects={subjects}
-              batches={batches}
-            />
-          )}
-
-          {/* Tab 5: Timetable Generation */}
-          {activeTab === 'generation' && (
-            <TimetableGenerationStudio
-              onNavigate={setActiveTab}
-              onRefreshData={loadMasterData}
-            />
-          )}
-
-          {/* Tab 6: Timetable Explorer */}
-          {activeTab === 'timetable' && (
-            <TimetableExplorerView
-              currentUser={currentUser}
-              batches={batches}
-              faculty={facultyList}
-              rooms={rooms}
-              labs={labs}
-            />
-          )}
-
-          {/* Tab 7: Manual Adjustment Studio */}
-          {activeTab === 'adjustments' && (
-            <ManualAdjustmentStudio
-              batches={batches}
-              faculty={facultyList}
-              rooms={rooms}
-              labs={labs}
-              onRefreshData={loadMasterData}
-            />
-          )}
-
-          {/* Tab 8: Offline AI / NLP Arena */}
-          {activeTab === 'chatbot' && (
-            <ChatbotBenchmarkView />
-          )}
-
-          {/* Tab 9: CSV Hub */}
-          {activeTab === 'csv' && (
-            <CsvDataHub onRefreshData={loadMasterData} />
-          )}
-
-          {/* Tab 10: Market Research / Sales Pitch */}
-          {activeTab === 'market-research' && (
-            <MarketResearchView />
-          )}
-
-          {/* Tab 11: Cybersecurity & Audit Trail */}
-          {activeTab === 'audit' && (
-            <AuditTrailView />
+              {effectiveTab === 'chatbot' && (
+                <ChatbotBenchmarkView />
+              )}
+            </>
           )}
         </main>
       </div>

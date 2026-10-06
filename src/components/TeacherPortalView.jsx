@@ -1,286 +1,548 @@
 import React, { useState, useEffect } from 'react';
-import { UserCheck, BookOpen, Clock, Plus, Trash2, Save, CheckCircle2, AlertCircle, Info } from 'lucide-react';
+import {
+  UserCheck,
+  BookOpen,
+  Clock,
+  Plus,
+  Trash2,
+  Calendar,
+  Download,
+  CheckCircle2,
+  AlertCircle,
+  Sparkles,
+  Printer,
+  FileSpreadsheet,
+  GraduationCap,
+  Layers,
+  MapPin,
+  ChevronRight
+} from 'lucide-react';
 import { api } from '../services/api';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+import * as XLSX from 'xlsx';
 
-export default function TeacherPortalView({ currentUser, subjects, batches }) {
-  const [myMappings, setMyMappings] = useState([]);
+const DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
+const TIME_SLOTS = [
+  '09:00 - 10:00',
+  '10:00 - 11:00',
+  '11:15 - 12:15',
+  '12:15 - 01:15',
+  '02:00 - 03:00',
+  '03:00 - 04:00'
+];
+
+export default function TeacherPortalView({ currentUser }) {
+  const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'timetable' | 'preferences'
+  const [profile, setProfile] = useState(null);
+  const [schedule, setSchedule] = useState([]);
+  const [subjects, setSubjects] = useState([]);
+  const [workload, setWorkload] = useState(null);
+  const [todayClasses, setTodayClasses] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [successMsg, setSuccessMsg] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
+  const [successMsg, setSuccessMsg] = useState(null);
 
-  // Form to add a new declaration
-  const [newDecl, setNewDecl] = useState({
-    subjectId: '',
-    batchId: '',
-    sessionType: 'LECTURE',
-    preferredDay: 'MONDAY',
-    preferredPeriodNumber: 1,
-    preferenceNote: ''
-  });
+  // Preference Form State
+  const [preferredDay, setPreferredDay] = useState('MONDAY');
+  const [preferredPeriod, setPreferredPeriod] = useState(1);
+  const [preferenceNote, setPreferenceNote] = useState('');
 
-  const loadMyMappings = async () => {
-    if (!currentUser?.id) return;
+  const loadTeacherData = async () => {
     setLoading(true);
+    setErrorMsg(null);
     try {
-      const data = await api.getFacultyMappings(currentUser.id);
-      setMyMappings(data || []);
-      if (subjects?.length && !newDecl.subjectId) {
-        setNewDecl((prev) => ({ ...prev, subjectId: subjects[0].id, batchId: batches?.[0]?.id || '' }));
-      }
+      const [profData, schedData, subjData, workData, todayData] = await Promise.all([
+        api.getTeacherProfile().catch(() => ({})),
+        api.getTeacherSchedule().catch(() => []),
+        api.getTeacherSubjects().catch(() => []),
+        api.getTeacherWorkload().catch(() => null),
+        api.getTeacherTodayClasses().catch(() => [])
+      ]);
+      setProfile(profData);
+      setSchedule(schedData || []);
+      setSubjects(subjData || []);
+      setWorkload(workData);
+      setTodayClasses(todayData || []);
     } catch (err) {
-      setErrorMsg(err.message);
+      setErrorMsg(err.message || 'Failed to load personal teacher profile.');
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadMyMappings();
-  }, [currentUser]);
+    loadTeacherData();
+  }, []);
 
   const notify = (msg) => {
     setSuccessMsg(msg);
-    setErrorMsg(null);
     setTimeout(() => setSuccessMsg(null), 4000);
   };
-  const notifyErr = (err) => {
-    setErrorMsg(err.message || String(err));
-    setSuccessMsg(null);
-    setTimeout(() => setErrorMsg(null), 5000);
-  };
 
-  const handleAddDeclaration = async (e) => {
+  const handleSavePreferences = async (e) => {
     e.preventDefault();
-    if (!newDecl.subjectId || !newDecl.batchId) {
-      notifyErr(new Error('Please select both a Subject and a Batch.'));
-      return;
-    }
     try {
-      const payload = {
-        faculty: { id: currentUser.id },
-        subject: { id: parseInt(newDecl.subjectId) },
-        batchSection: { id: parseInt(newDecl.batchId) },
-        sessionType: newDecl.sessionType,
-        preferredDay: newDecl.preferredDay,
-        preferredPeriodNumber: parseInt(newDecl.preferredPeriodNumber) || null,
-        preferenceNote: newDecl.preferenceNote
-      };
-      await api.saveFacultyMapping(payload);
-      notify('Subject and slot preference declared successfully.');
-      loadMyMappings();
+      await api.updateTeacherPreferences({
+        preferredDay,
+        preferredPeriodNumber: parseInt(preferredPeriod, 10),
+        preferenceNote
+      });
+      notify('Slot preferences submitted successfully to the HOD solver.');
+      loadTeacherData();
     } catch (err) {
-      notifyErr(err);
+      setErrorMsg(err.message);
     }
   };
 
-  const handleDeleteDeclaration = async (id) => {
-    try {
-      await api.deleteFacultyMapping(id);
-      notify('Mapping removed.');
-      loadMyMappings();
-    } catch (err) {
-      notifyErr(err);
-    }
+  const getSlot = (day, pIndex) => {
+    return schedule.find((s) => s.dayOfWeek === day && s.periodIndex === pIndex);
+  };
+
+  // Export Timetable PDF
+  const handleExportPdf = () => {
+    const doc = new jsPDF({ orientation: 'landscape' });
+    const title = `Teaching Schedule - ${profile?.fullName || currentUser?.fullName}`;
+
+    doc.setFontSize(16);
+    doc.text('AMSA Overseas - Faculty Teaching Schedule', 14, 15);
+    doc.setFontSize(11);
+    doc.setTextColor(100);
+    doc.text(`${profile?.fullName} (${profile?.designation}) | Department: ${profile?.department || 'Academic'}`, 14, 22);
+
+    const head = [['Day', 'P1 (09-10)', 'P2 (10-11)', 'P3 (11:15-12:15)', 'P4 (12:15-01:15)', 'P5 (02-03)', 'P6 (03-04)']];
+    const body = DAYS.map(day => {
+      const row = [day];
+      for (let p = 1; p <= 6; p++) {
+        const slot = getSlot(day, p);
+        if (slot) {
+          row.push(`${slot.subjectCode}\n${slot.batchName || ''}\n${slot.roomNumber || ''}`);
+        } else {
+          row.push('—');
+        }
+      }
+      return row;
+    });
+
+    autoTable(doc, {
+      head,
+      body,
+      startY: 28,
+      theme: 'grid',
+      styles: { fontSize: 8, cellPadding: 2 },
+      headStyles: { fillColor: [147, 51, 234], textColor: [255, 255, 255] }
+    });
+
+    doc.save(`My_Teaching_Schedule_${new Date().toISOString().slice(0, 10)}.pdf`);
+  };
+
+  // Export Timetable Excel
+  const handleExportExcel = () => {
+    const rows = schedule.map((s) => ({
+      'Day': s.dayOfWeek,
+      'Period': `Period ${s.periodIndex} (${s.timeRange || ''})`,
+      'Subject Code': s.subjectCode,
+      'Subject Name': s.subjectName,
+      'Batch / Class': s.batchName,
+      'Classroom / Lab': s.roomNumber,
+      'Type': s.isLab ? 'LAB PRACTICAL' : 'THEORY LECTURE'
+    }));
+
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'My_Schedule');
+    XLSX.writeFile(wb, `My_Teaching_Schedule_${new Date().toISOString().slice(0, 10)}.xlsx`);
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-      {/* Top Banner */}
-      <div className="glass-panel">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
-          <div>
-            <h2>Teacher Self-Service Portal</h2>
-            <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
-              Welcome <strong>{currentUser?.fullName}</strong>. Declare the subjects, practicals, and classes you handle, and submit your preferred teaching slots.
-            </p>
+    <div className="view-container" id="teacher-portal-view" style={{ padding: '24px', maxWidth: '1280px', margin: '0 auto' }}>
+      {/* Header Banner */}
+      <div style={{
+        background: 'linear-gradient(135deg, rgba(147, 51, 234, 0.2) 0%, rgba(236, 72, 153, 0.1) 100%)',
+        borderRadius: '16px',
+        border: '1px solid rgba(147, 51, 234, 0.3)',
+        padding: '24px 28px',
+        marginBottom: '24px',
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        flexWrap: 'wrap',
+        gap: '20px'
+      }}>
+        <div>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 10px', background: 'rgba(147, 51, 234, 0.2)', border: '1px solid rgba(147, 51, 234, 0.4)', borderRadius: '20px', color: '#f3e8ff', fontSize: '0.75rem', fontWeight: 700, marginBottom: '8px' }}>
+            <GraduationCap size={14} />
+            <span>FACULTY SELF-SERVICE PORTAL</span>
           </div>
-          <span className="badge badge-purple">
-            <UserCheck size={14} /> Teacher Account: {currentUser?.username}
-          </span>
+          <h1 style={{ fontSize: '1.8rem', fontWeight: 800, margin: '0 0 4px', letterSpacing: '-0.5px' }}>
+            Welcome, {profile?.fullName || currentUser?.fullName}
+          </h1>
+          <p style={{ color: '#94a3b8', fontSize: '0.9rem', margin: 0 }}>
+            {profile?.designation || 'Faculty'} • Department of {profile?.department || 'Computer Applications'} • Email: {profile?.email || currentUser?.username}
+          </p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', background: 'rgba(59, 130, 246, 0.1)', border: '1px solid rgba(59, 130, 246, 0.3)', padding: '12px 16px', borderRadius: 'var(--radius-md)', marginTop: '16px' }}>
-          <Info size={18} color="#3b82f6" />
-          <span style={{ fontSize: '0.85rem', color: '#93c5fd' }}>
-            <strong>Note:</strong> Preferred time slots are honored as soft constraints by the timetable generation engine whenever mathematically feasible without creating clashes.
-          </span>
+        {/* Tab Switcher */}
+        <div style={{ display: 'flex', gap: '8px', background: '#1e293b', padding: '4px', borderRadius: '10px', border: '1px solid #334155' }}>
+          <button
+            onClick={() => setActiveTab('overview')}
+            style={{
+              padding: '8px 16px',
+              borderRadius: '8px',
+              border: 'none',
+              background: activeTab === 'overview' ? 'linear-gradient(135deg, #9333ea 0%, #c026d3 100%)' : 'transparent',
+              color: '#ffffff',
+              fontWeight: 600,
+              fontSize: '0.85rem',
+              cursor: 'pointer'
+            }}
+          >
+            Dashboard
+          </button>
+          <button
+            onClick={() => setActiveTab('timetable')}
+            style={{
+              padding: '8px 16px',
+              borderRadius: '8px',
+              border: 'none',
+              background: activeTab === 'timetable' ? 'linear-gradient(135deg, #9333ea 0%, #c026d3 100%)' : 'transparent',
+              color: '#ffffff',
+              fontWeight: 600,
+              fontSize: '0.85rem',
+              cursor: 'pointer'
+            }}
+          >
+            My Timetable
+          </button>
+          <button
+            onClick={() => setActiveTab('preferences')}
+            style={{
+              padding: '8px 16px',
+              borderRadius: '8px',
+              border: 'none',
+              background: activeTab === 'preferences' ? 'linear-gradient(135deg, #9333ea 0%, #c026d3 100%)' : 'transparent',
+              color: '#ffffff',
+              fontWeight: 600,
+              fontSize: '0.85rem',
+              cursor: 'pointer'
+            }}
+          >
+            Slot Preferences
+          </button>
         </div>
-
-        {successMsg && (
-          <div className="badge badge-success" style={{ marginTop: '14px', width: '100%', padding: '10px 14px', borderRadius: 'var(--radius-md)' }}>
-            <CheckCircle2 size={16} /> {successMsg}
-          </div>
-        )}
-        {errorMsg && (
-          <div className="badge badge-danger" style={{ marginTop: '14px', width: '100%', padding: '10px 14px', borderRadius: 'var(--radius-md)' }}>
-            <AlertCircle size={16} /> {errorMsg}
-          </div>
-        )}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(320px, 380px) 1fr', gap: '24px' }}>
-        {/* Form: Declare Subject & Preferred Slot */}
-        <div className="glass-panel">
-          <h3 style={{ marginBottom: '16px' }}>Declare Subject & Slot Preference</h3>
-          <form onSubmit={handleAddDeclaration}>
-            <div className="form-group">
-              <label className="form-label">Subject Taught *</label>
-              <select
-                className="form-select"
-                value={newDecl.subjectId}
-                onChange={(e) => setNewDecl({ ...newDecl, subjectId: e.target.value })}
-                required
-              >
-                <option value="">-- Choose Subject --</option>
-                {subjects?.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.subjectCode}: {s.subjectName} ({s.course} Sem {s.semester})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="form-group">
-              <label className="form-label">Target Batch / Class *</label>
-              <select
-                className="form-select"
-                value={newDecl.batchId}
-                onChange={(e) => setNewDecl({ ...newDecl, batchId: e.target.value })}
-                required
-              >
-                <option value="">-- Choose Batch --</option>
-                {batches?.map((b) => (
-                  <option key={b.id} value={b.id}>{b.batchName}</option>
-                ))}
-              </select>
-            </div>
-
-            <div className="form-group">
-              <label className="form-label">Session Type</label>
-              <select
-                className="form-select"
-                value={newDecl.sessionType}
-                onChange={(e) => setNewDecl({ ...newDecl, sessionType: e.target.value })}
-              >
-                <option value="LECTURE">Theory Lecture (1-hour block)</option>
-                <option value="PRACTICAL">Lab Practical (2-hour block)</option>
-              </select>
-            </div>
-
-            <div style={{ background: 'var(--bg-glass)', padding: '14px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)', margin: '14px 0' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px' }}>
-                <span style={{ fontSize: '0.85rem', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Clock size={15} color="var(--warning)" /> Preferred Timing
-                </span>
-                <span className="badge badge-warning" style={{ fontSize: '0.65rem' }}>
-                  Preferred, not guaranteed
-                </span>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                <div>
-                  <label className="form-label">Preferred Day</label>
-                  <select
-                    className="form-select"
-                    value={newDecl.preferredDay}
-                    onChange={(e) => setNewDecl({ ...newDecl, preferredDay: e.target.value })}
-                  >
-                    <option value="MONDAY">Monday</option>
-                    <option value="TUESDAY">Tuesday</option>
-                    <option value="WEDNESDAY">Wednesday</option>
-                    <option value="THURSDAY">Thursday</option>
-                    <option value="FRIDAY">Friday</option>
-                    <option value="SATURDAY">Saturday</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="form-label">Preferred Period</label>
-                  <select
-                    className="form-select"
-                    value={newDecl.preferredPeriodNumber}
-                    onChange={(e) => setNewDecl({ ...newDecl, preferredPeriodNumber: e.target.value })}
-                  >
-                    <option value="1">Period 1 (09:00 - 10:00)</option>
-                    <option value="2">Period 2 (10:00 - 11:00)</option>
-                    <option value="3">Period 3 (11:15 - 12:15)</option>
-                    <option value="4">Period 4 (12:15 - 13:15)</option>
-                    <option value="5">Period 5 (14:00 - 15:00)</option>
-                    <option value="6">Period 6 (15:00 - 16:00)</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            <div className="form-group">
-              <label className="form-label">Special Notes / Requests</label>
-              <input
-                type="text"
-                className="form-input"
-                placeholder="e.g. Prefers morning theory sessions"
-                value={newDecl.preferenceNote}
-                onChange={(e) => setNewDecl({ ...newDecl, preferenceNote: e.target.value })}
-              />
-            </div>
-
-            <button type="submit" className="btn btn-primary" style={{ width: '100%', marginTop: '8px' }}>
-              <Plus size={16} /> Submit Declaration
-            </button>
-          </form>
+      {/* Notifications/Alerts */}
+      {errorMsg && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '14px 18px', background: 'rgba(239, 68, 68, 0.15)', border: '1px solid rgba(239, 68, 68, 0.4)', borderRadius: '10px', color: '#fca5a5', fontSize: '0.88rem', marginBottom: '20px' }}>
+          <AlertCircle size={18} />
+          <span>{errorMsg}</span>
         </div>
+      )}
+      {successMsg && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '14px 18px', background: 'rgba(34, 197, 94, 0.15)', border: '1px solid rgba(34, 197, 94, 0.4)', borderRadius: '10px', color: '#86efac', fontSize: '0.88rem', marginBottom: '20px' }}>
+          <CheckCircle2 size={18} />
+          <span>{successMsg}</span>
+        </div>
+      )}
 
-        {/* Declared Mappings List */}
-        <div className="glass-panel">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-            <h3>My Active Subject Portfolios ({myMappings.length})</h3>
-            <span className="badge badge-info">Registered Declarations</span>
+      {/* TAB 1: Overview */}
+      {activeTab === 'overview' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+          {/* Workload Metric Cards */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
+            <div style={{ background: 'var(--bg-card, #1e293b)', padding: '18px', borderRadius: '14px', border: '1px solid #334155' }}>
+              <span style={{ fontSize: '0.78rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '1px' }}>WEEKLY TEACHING LOAD</span>
+              <div style={{ fontSize: '2rem', fontWeight: 800, color: '#c084fc', marginTop: '4px' }}>
+                {workload?.totalWeeklyHours || schedule.length} hrs
+              </div>
+              <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Quota: {workload?.maxWeeklyQuota || 18} hrs max</span>
+            </div>
+
+            <div style={{ background: 'var(--bg-card, #1e293b)', padding: '18px', borderRadius: '14px', border: '1px solid #334155' }}>
+              <span style={{ fontSize: '0.78rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '1px' }}>ASSIGNED SUBJECTS</span>
+              <div style={{ fontSize: '2rem', fontWeight: 800, color: '#38bdf8', marginTop: '4px' }}>
+                {subjects.length}
+              </div>
+              <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Courses in curriculum</span>
+            </div>
+
+            <div style={{ background: 'var(--bg-card, #1e293b)', padding: '18px', borderRadius: '14px', border: '1px solid #334155' }}>
+              <span style={{ fontSize: '0.78rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '1px' }}>TODAY'S CLASSES</span>
+              <div style={{ fontSize: '2rem', fontWeight: 800, color: '#34d399', marginTop: '4px' }}>
+                {todayClasses.length}
+              </div>
+              <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Scheduled for today</span>
+            </div>
           </div>
 
-          {loading ? (
-            <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>Loading preferences...</div>
-          ) : myMappings.length === 0 ? (
-            <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)', background: 'var(--bg-glass)', borderRadius: 'var(--radius-md)' }}>
-              No subjects declared yet. Use the form on the left to declare your teaching subjects and preferred slots.
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {myMappings.map((m) => (
-                <div key={m.id} className="glass-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 20px', borderLeft: m.sessionType === 'PRACTICAL' ? '4px solid var(--purple)' : '4px solid var(--accent-primary)' }}>
-                  <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ fontWeight: 700, fontSize: '1.05rem' }}>{m.subject?.subjectName}</span>
-                      <span className="badge badge-info">{m.subject?.subjectCode}</span>
-                      <span className={m.sessionType === 'PRACTICAL' ? 'badge badge-purple' : 'badge badge-success'}>
-                        {m.sessionType}
-                      </span>
-                    </div>
+          {/* Today's Classes Spotlight */}
+          <div style={{ background: 'var(--bg-card, #1e293b)', borderRadius: '14px', border: '1px solid #334155', padding: '20px' }}>
+            <h3 style={{ margin: '0 0 16px', fontSize: '1.1rem', fontWeight: 700, color: '#ffffff', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Clock size={18} color="#c084fc" />
+              <span>Today's Teaching Schedule ({todayClasses.length} sessions)</span>
+            </h3>
 
-                    <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginTop: '4px' }}>
-                      Batch: <strong>{m.batchSection?.batchName}</strong>
+            {todayClasses.length === 0 ? (
+              <div style={{ padding: '24px', textAlign: 'center', color: '#94a3b8', background: '#0f172a', borderRadius: '10px' }}>
+                No classes scheduled for today. Enjoy your preparation and research time!
+              </div>
+            ) : (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '12px' }}>
+                {todayClasses.map((cls, idx) => (
+                  <div key={idx} style={{ background: '#0f172a', border: '1px solid #334155', borderRadius: '10px', padding: '14px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <span style={{ fontSize: '0.78rem', color: '#c084fc', fontWeight: 700 }}>PERIOD {cls.periodIndex}</span>
+                      <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{cls.timeRange || '09:00 - 10:00'}</span>
                     </div>
-
-                    {m.preferredDay && (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.8rem', color: 'var(--warning)', marginTop: '6px' }}>
-                        <Clock size={13} />
-                        <span>Preferred Slot: {m.preferredDay} Period {m.preferredPeriodNumber}</span>
-                        <span className="badge badge-warning" style={{ fontSize: '0.65rem' }}>Preferred, not guaranteed</span>
-                      </div>
-                    )}
+                    <div style={{ fontSize: '1rem', fontWeight: 700, color: '#ffffff' }}>
+                      {cls.subjectCode}: {cls.subjectName}
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: '#cbd5e1', marginTop: '4px' }}>
+                      <span>🎓 Batch: {cls.batchName}</span>
+                      <span>📍 Room: {cls.roomNumber}</span>
+                    </div>
                   </div>
+                ))}
+              </div>
+            )}
+          </div>
 
-                  <button
-                    onClick={() => handleDeleteDeclaration(m.id)}
-                    className="btn-icon btn-secondary"
-                    style={{ color: 'var(--danger)', width: '34px', height: '34px' }}
-                    title="Remove declaration"
-                  >
-                    <Trash2 size={15} />
-                  </button>
+          {/* Assigned Subjects & Batches List */}
+          <div style={{ background: 'var(--bg-card, #1e293b)', borderRadius: '14px', border: '1px solid #334155', padding: '20px' }}>
+            <h3 style={{ margin: '0 0 16px', fontSize: '1.1rem', fontWeight: 700, color: '#ffffff', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <BookOpen size={18} color="#38bdf8" />
+              <span>Assigned Subjects & Batches</span>
+            </h3>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '12px' }}>
+              {subjects.map((sub, idx) => (
+                <div key={idx} style={{ background: '#0f172a', border: '1px solid #334155', borderRadius: '10px', padding: '14px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                    <span style={{ padding: '2px 8px', background: 'rgba(99, 102, 241, 0.2)', border: '1px solid rgba(99, 102, 241, 0.4)', borderRadius: '4px', color: '#c7d2fe', fontSize: '0.75rem', fontWeight: 700 }}>
+                      {sub.subjectCode}
+                    </span>
+                    <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{sub.course} Sem {sub.semester}</span>
+                  </div>
+                  <h4 style={{ margin: '8px 0 4px', fontSize: '0.95rem', fontWeight: 700, color: '#ffffff' }}>
+                    {sub.subjectName}
+                  </h4>
+                  <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>
+                    {sub.department}
+                  </div>
                 </div>
               ))}
             </div>
-          )}
+          </div>
         </div>
-      </div>
+      )}
+
+      {/* TAB 2: Timetable Grid */}
+      {activeTab === 'timetable' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          {/* Action Bar */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+            <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#ffffff' }}>
+              Weekly Teaching Schedule (Monday – Saturday)
+            </div>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <button
+                onClick={handleExportExcel}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '8px 14px',
+                  background: 'rgba(34, 197, 94, 0.15)',
+                  border: '1px solid rgba(34, 197, 94, 0.4)',
+                  borderRadius: '8px',
+                  color: '#86efac',
+                  fontWeight: 600,
+                  fontSize: '0.85rem',
+                  cursor: 'pointer'
+                }}
+              >
+                <FileSpreadsheet size={16} />
+                <span>Export Excel</span>
+              </button>
+              <button
+                onClick={handleExportPdf}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '8px 14px',
+                  background: 'linear-gradient(135deg, #9333ea 0%, #c026d3 100%)',
+                  border: 'none',
+                  borderRadius: '8px',
+                  color: '#ffffff',
+                  fontWeight: 600,
+                  fontSize: '0.85rem',
+                  cursor: 'pointer',
+                  boxShadow: '0 4px 12px rgba(147, 51, 234, 0.4)'
+                }}
+              >
+                <Download size={16} />
+                <span>Download PDF</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Grid Table */}
+          <div style={{ background: 'var(--bg-card, #1e293b)', borderRadius: '14px', border: '1px solid #334155', overflow: 'hidden' }}>
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '850px' }}>
+                <thead>
+                  <tr style={{ background: '#0f172a', borderBottom: '2px solid #334155' }}>
+                    <th style={{ padding: '14px 16px', fontSize: '0.82rem', color: '#94a3b8', width: '130px' }}>DAY</th>
+                    {TIME_SLOTS.map((slot, idx) => (
+                      <th key={idx} style={{ padding: '14px 12px', fontSize: '0.82rem', color: '#94a3b8', borderLeft: '1px solid #334155' }}>
+                        <div>P{idx + 1}</div>
+                        <div style={{ fontSize: '0.72rem', color: '#64748b' }}>{slot}</div>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {DAYS.map((day) => (
+                    <tr key={day} style={{ borderBottom: '1px solid #334155' }}>
+                      <td style={{ padding: '16px', fontWeight: 700, color: '#e2e8f0', fontSize: '0.85rem', background: 'rgba(15, 23, 42, 0.4)' }}>
+                        {day}
+                      </td>
+                      {[1, 2, 3, 4, 5, 6].map((pIdx) => {
+                        const slot = getSlot(day, pIdx);
+                        return (
+                          <td
+                            key={pIdx}
+                            style={{
+                              padding: '10px 12px',
+                              borderLeft: '1px solid #334155',
+                              verticalAlign: 'top',
+                              height: '80px',
+                              background: slot ? 'rgba(147, 51, 234, 0.08)' : 'transparent'
+                            }}
+                          >
+                            {slot ? (
+                              <div style={{
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: '3px',
+                                background: slot.isLab ? 'rgba(168, 85, 247, 0.25)' : 'rgba(59, 130, 246, 0.2)',
+                                border: `1px solid ${slot.isLab ? 'rgba(168, 85, 247, 0.4)' : 'rgba(59, 130, 246, 0.4)'}`,
+                                borderRadius: '8px',
+                                padding: '8px 10px',
+                                height: '100%',
+                                boxSizing: 'border-box'
+                              }}>
+                                <span style={{ fontWeight: 700, fontSize: '0.82rem', color: '#ffffff' }}>
+                                  {slot.subjectCode}
+                                </span>
+                                <span style={{ fontSize: '0.74rem', color: '#cbd5e1', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                  {slot.batchName}
+                                </span>
+                                <div style={{ marginTop: 'auto', fontSize: '0.72rem', color: '#94a3b8' }}>
+                                  📍 {slot.roomNumber}
+                                </div>
+                              </div>
+                            ) : (
+                              <div style={{ height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#475569', fontSize: '0.8rem' }}>
+                                —
+                              </div>
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: Preferences */}
+      {activeTab === 'preferences' && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(320px, 420px) 1fr', gap: '24px' }}>
+          <div style={{ background: 'var(--bg-card, #1e293b)', borderRadius: '14px', border: '1px solid #334155', padding: '24px' }}>
+            <h3 style={{ margin: '0 0 8px', fontSize: '1.1rem', fontWeight: 700, color: '#ffffff' }}>
+              Declare Slot Preference
+            </h3>
+            <p style={{ fontSize: '0.82rem', color: '#94a3b8', margin: '0 0 20px' }}>
+              Preferred slots are optimized as soft constraints by the solver engine.
+            </p>
+
+            <form onSubmit={handleSavePreferences} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#94a3b8', marginBottom: '4px' }}>Preferred Day</label>
+                <select
+                  value={preferredDay}
+                  onChange={(e) => setPreferredDay(e.target.value)}
+                  style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', background: '#0f172a', border: '1px solid #334155', color: '#fff', fontSize: '0.88rem' }}
+                >
+                  {DAYS.map((d) => (
+                    <option key={d} value={d}>{d}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#94a3b8', marginBottom: '4px' }}>Preferred Period</label>
+                <select
+                  value={preferredPeriod}
+                  onChange={(e) => setPreferredPeriod(e.target.value)}
+                  style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', background: '#0f172a', border: '1px solid #334155', color: '#fff', fontSize: '0.88rem' }}
+                >
+                  <option value="1">Period 1 (09:00 - 10:00)</option>
+                  <option value="2">Period 2 (10:00 - 11:00)</option>
+                  <option value="3">Period 3 (11:15 - 12:15)</option>
+                  <option value="4">Period 4 (12:15 - 01:15)</option>
+                  <option value="5">Period 5 (02:00 - 03:00)</option>
+                  <option value="6">Period 6 (03:00 - 04:00)</option>
+                </select>
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#94a3b8', marginBottom: '4px' }}>Special Academic Notes</label>
+                <textarea
+                  value={preferenceNote}
+                  onChange={(e) => setPreferenceNote(e.target.value)}
+                  rows="3"
+                  placeholder="e.g. Prefer morning slots for lab demonstrations..."
+                  style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', background: '#0f172a', border: '1px solid #334155', color: '#fff', fontSize: '0.88rem', boxSizing: 'border-box' }}
+                />
+              </div>
+
+              <button
+                type="submit"
+                style={{
+                  marginTop: '8px',
+                  padding: '10px',
+                  borderRadius: '8px',
+                  border: 'none',
+                  background: 'linear-gradient(135deg, #9333ea 0%, #c026d3 100%)',
+                  color: '#ffffff',
+                  fontWeight: 700,
+                  fontSize: '0.88rem',
+                  cursor: 'pointer',
+                  boxShadow: '0 4px 12px rgba(147, 51, 234, 0.4)'
+                }}
+              >
+                Submit Slot Preferences
+              </button>
+            </form>
+          </div>
+
+          <div style={{ background: 'var(--bg-card, #1e293b)', borderRadius: '14px', border: '1px solid #334155', padding: '24px' }}>
+            <h3 style={{ margin: '0 0 12px', fontSize: '1.1rem', fontWeight: 700, color: '#ffffff' }}>
+              Preference Optimization Policy
+            </h3>
+            <p style={{ fontSize: '0.85rem', color: '#cbd5e1', lineHeight: '1.6' }}>
+              The AMSA Timetable engine prioritizes hard non-clash constraints (0 teacher collisions, 0 room double bookings, and quota compliance). Faculty slot preferences are scored with positive heuristics during the backtracking search to maximize teacher satisfaction without compromising schedule integrity.
+            </p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

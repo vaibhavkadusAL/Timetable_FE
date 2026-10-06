@@ -1,6 +1,6 @@
 // API Client service for AMSA Timetable System
 
-const API_BASE = import.meta.env.VITE_API_BASE || '/api';
+const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8080/api';
 
 function getHeaders(isMultipart = false) {
   const token = localStorage.getItem('amsa_token');
@@ -21,7 +21,7 @@ async function handleResponse(res) {
       const data = await res.json();
       errorMsg = data.message || data.error || JSON.stringify(data);
     } catch {
-      errorMsg = await res.text() || res.statusText;
+      errorMsg = (await res.text()) || res.statusText;
     }
     throw new Error(errorMsg);
   }
@@ -33,6 +33,34 @@ export const api = {
   // Auth
   login: async (username, password) => {
     const res = await fetch(`${API_BASE}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    const data = await handleResponse(res);
+    if (data.token) {
+      localStorage.setItem('amsa_token', data.token);
+      localStorage.setItem('amsa_user', JSON.stringify(data));
+    }
+    return data;
+  },
+
+  loginHod: async (username, password) => {
+    const res = await fetch(`${API_BASE}/auth/login/hod`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    const data = await handleResponse(res);
+    if (data.token) {
+      localStorage.setItem('amsa_token', data.token);
+      localStorage.setItem('amsa_user', JSON.stringify(data));
+    }
+    return data;
+  },
+
+  loginTeacher: async (username, password) => {
+    const res = await fetch(`${API_BASE}/auth/login/teacher`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username, password })
@@ -68,6 +96,63 @@ export const api = {
     localStorage.removeItem('amsa_token');
     localStorage.removeItem('amsa_user');
   },
+
+  // Teacher Owner APIs (/api/teacher/me/**)
+  getTeacherProfile: () => fetch(`${API_BASE}/teacher/me/profile`, { headers: getHeaders() }).then(handleResponse),
+  getTeacherSchedule: () => fetch(`${API_BASE}/teacher/me/schedule`, { headers: getHeaders() }).then(handleResponse),
+  getTeacherSubjects: () => fetch(`${API_BASE}/teacher/me/subjects`, { headers: getHeaders() }).then(handleResponse),
+  getTeacherWorkload: () => fetch(`${API_BASE}/teacher/me/workload`, { headers: getHeaders() }).then(handleResponse),
+  getTeacherTodayClasses: () => fetch(`${API_BASE}/teacher/me/today-classes`, { headers: getHeaders() }).then(handleResponse),
+  updateTeacherPreferences: (preferences) => fetch(`${API_BASE}/teacher/me/preferences`, {
+    method: 'POST',
+    headers: getHeaders(),
+    body: JSON.stringify(preferences)
+  }).then(handleResponse),
+
+  // Public / Student Timetable APIs (/api/public/**)
+  getPublicAcademicStructure: () => fetch(`${API_BASE}/public/structure`).then(handleResponse),
+  getPublicBatchTimetable: (batchId) => fetch(`${API_BASE}/public/batch/${batchId}`).then(handleResponse),
+  getPublicRoomTimetable: (roomNumber) => fetch(`${API_BASE}/public/room/${encodeURIComponent(roomNumber)}`).then(handleResponse),
+  getPublicGrid: (scopeType = 'ALL', scopeId = 1) => fetch(`${API_BASE}/public/grid?scopeType=${scopeType}&scopeId=${scopeId}`).then(handleResponse),
+
+  // Academic Setup APIs (/api/academic/**)
+  getAcademicYears: () => fetch(`${API_BASE}/academic/years`, { headers: getHeaders() }).then(handleResponse),
+  createAcademicYear: (year) => fetch(`${API_BASE}/academic/years`, { method: 'POST', headers: getHeaders(), body: JSON.stringify(year) }).then(handleResponse),
+  setCurrentAcademicYear: (id) => fetch(`${API_BASE}/academic/years/${id}/set-current`, { method: 'PUT', headers: getHeaders() }).then(handleResponse),
+  deleteAcademicYear: (id) => fetch(`${API_BASE}/academic/years/${id}`, { method: 'DELETE', headers: getHeaders() }).then(handleResponse),
+
+  getDepartments: () => fetch(`${API_BASE}/academic/departments`, { headers: getHeaders() }).then(handleResponse),
+  createDepartment: (dept) => fetch(`${API_BASE}/academic/departments`, { method: 'POST', headers: getHeaders(), body: JSON.stringify(dept) }).then(handleResponse),
+  updateDepartment: (id, dept) => fetch(`${API_BASE}/academic/departments/${id}`, { method: 'PUT', headers: getHeaders(), body: JSON.stringify(dept) }).then(handleResponse),
+  deleteDepartment: (id) => fetch(`${API_BASE}/academic/departments/${id}`, { method: 'DELETE', headers: getHeaders() }).then(handleResponse),
+
+  // Reports APIs (/api/reports/**)
+  getDashboardStats: () => fetch(`${API_BASE}/reports/dashboard-stats`, { headers: getHeaders() }).then(handleResponse),
+  getFacultyWorkloadReport: (params = {}) => {
+    const q = new URLSearchParams();
+    if (params.department) q.append('department', params.department);
+    if (params.academicYear) q.append('academicYear', params.academicYear);
+    return fetch(`${API_BASE}/reports/faculty-workload?${q.toString()}`, { headers: getHeaders() }).then(handleResponse);
+  },
+  getRoomUtilizationReport: (params = {}) => {
+    const q = new URLSearchParams();
+    if (params.dayOfWeek) q.append('dayOfWeek', params.dayOfWeek);
+    if (params.periodIndex) q.append('periodIndex', params.periodIndex);
+    return fetch(`${API_BASE}/reports/room-utilization?${q.toString()}`, { headers: getHeaders() }).then(handleResponse);
+  },
+
+  // Application Backup & Restore (/api/backup/**)
+  exportBackup: () => fetch(`${API_BASE}/backup/export`, { headers: getHeaders() }).then(handleResponse),
+  restoreBackup: (backupData) => fetch(`${API_BASE}/backup/restore`, {
+    method: 'POST',
+    headers: getHeaders(),
+    body: JSON.stringify(backupData)
+  }).then(handleResponse),
+
+  // Notifications (/api/notifications/**)
+  getMyNotifications: () => fetch(`${API_BASE}/notifications/my`, { headers: getHeaders() }).then(handleResponse),
+  markNotificationAsRead: (id) => fetch(`${API_BASE}/notifications/${id}/read`, { method: 'PUT', headers: getHeaders() }).then(handleResponse),
+  markAllNotificationsAsRead: () => fetch(`${API_BASE}/notifications/read-all`, { method: 'PUT', headers: getHeaders() }).then(handleResponse),
 
   // Master Data: Rooms
   getRooms: () => fetch(`${API_BASE}/master/rooms`, { headers: getHeaders() }).then(handleResponse),
@@ -152,6 +237,29 @@ export const api = {
 
   // CSV Hub
   exportTimetableCsvUrl: `${API_BASE}/csv/export/timetable`,
+  exportRoomsCsvUrl: `${API_BASE}/csv/export/rooms`,
+  exportSubjectsCsvUrl: `${API_BASE}/csv/export/subjects`,
+  exportFacultyCsvUrl: `${API_BASE}/csv/export/faculty`,
+
+  previewCsv: (entityType, file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return fetch(`${API_BASE}/csv/preview?entityType=${entityType}`, {
+      method: 'POST',
+      headers: getHeaders(true),
+      body: formData
+    }).then(handleResponse);
+  },
+
+  commitCsv: (entityType, file) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return fetch(`${API_BASE}/csv/commit?entityType=${entityType}`, {
+      method: 'POST',
+      headers: getHeaders(true),
+      body: formData
+    }).then(handleResponse);
+  },
 
   importRoomsCsv: (file) => {
     const formData = new FormData();

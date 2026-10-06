@@ -12,19 +12,25 @@ import {
   ShieldAlert,
   UserCheck,
   CheckCircle,
-  Building2
+  Building2,
+  Building,
+  Briefcase,
+  PieChart,
+  QrCode,
+  Database,
+  School
 } from 'lucide-react';
 
 export default function Sidebar({ activeTab, onSelectTab, currentUser }) {
-  const isSuperUser = currentUser?.role === 'ROLE_SUPER_USER';
+  const isSuperUser = currentUser?.role === 'ROLE_SUPER_USER' || currentUser?.role === 'ROLE_ADMIN' || currentUser?.role === 'ROLE_HOD';
 
   return (
     <aside className="sidebar" id="app-sidebar">
       <div className="sidebar-header">
         <div className="brand-badge">A</div>
         <div className="brand-info">
-          <h2>AMSA Timetable</h2>
-          <span>Academic Suite v1.0</span>
+          <h2>AMSA Academic</h2>
+          <span>Enterprise Suite v2.0</span>
         </div>
       </div>
 
@@ -43,6 +49,14 @@ export default function Sidebar({ activeTab, onSelectTab, currentUser }) {
 
             <div className="nav-section-title">Academic Setup</div>
             <button
+              className={`nav-item ${activeTab === 'academic-setup' ? 'active' : ''}`}
+              onClick={() => onSelectTab('academic-setup')}
+              id="nav-academic-setup-btn"
+            >
+              <Layers size={18} />
+              <span>Academic Years & Depts</span>
+            </button>
+            <button
               className={`nav-item ${activeTab === 'master-data' ? 'active' : ''}`}
               onClick={() => onSelectTab('master-data')}
               id="nav-master-data-btn"
@@ -56,17 +70,17 @@ export default function Sidebar({ activeTab, onSelectTab, currentUser }) {
               id="nav-faculty-btn"
             >
               <Users size={18} />
-              <span>Faculty Directory & Staff</span>
+              <span>Faculty Directory</span>
             </button>
 
-            <div className="nav-section-title">Timetable Operations</div>
+            <div className="nav-section-title">Timetable Engine</div>
             <button
               className={`nav-item ${activeTab === 'generation' ? 'active' : ''}`}
               onClick={() => onSelectTab('generation')}
               id="nav-generation-btn"
             >
               <Wand2 size={18} />
-              <span>Timetable Generation</span>
+              <span>Timetable Solver</span>
             </button>
             <button
               className={`nav-item ${activeTab === 'timetable' ? 'active' : ''}`}
@@ -85,30 +99,56 @@ export default function Sidebar({ activeTab, onSelectTab, currentUser }) {
               <span>Manual Adjustments</span>
             </button>
 
-            <div className="nav-section-title">AI & Data Hub</div>
+            <div className="nav-section-title">Reports & Analytics</div>
             <button
-              className={`nav-item ${activeTab === 'chatbot' ? 'active' : ''}`}
-              onClick={() => onSelectTab('chatbot')}
-              id="nav-chatbot-btn"
+              className={`nav-item ${activeTab === 'workload-report' ? 'active' : ''}`}
+              onClick={() => onSelectTab('workload-report')}
+              id="nav-workload-report-btn"
             >
-              <Bot size={18} />
-              <span>Offline AI / NLP Arena</span>
+              <Briefcase size={18} />
+              <span>Faculty Workload</span>
             </button>
+            <button
+              className={`nav-item ${activeTab === 'utilization-report' ? 'active' : ''}`}
+              onClick={() => onSelectTab('utilization-report')}
+              id="nav-utilization-report-btn"
+            >
+              <PieChart size={18} />
+              <span>Room Utilization</span>
+            </button>
+            <button
+              className={`nav-item ${activeTab === 'qr-timetables' ? 'active' : ''}`}
+              onClick={() => onSelectTab('qr-timetables')}
+              id="nav-qr-timetables-btn"
+            >
+              <QrCode size={18} />
+              <span>QR Code Placards</span>
+            </button>
+
+            <div className="nav-section-title">AI & Administration</div>
             <button
               className={`nav-item ${activeTab === 'csv' ? 'active' : ''}`}
               onClick={() => onSelectTab('csv')}
               id="nav-csv-btn"
             >
               <FileSpreadsheet size={18} />
-              <span>CSV Import & Export</span>
+              <span>CSV Ingest & Export</span>
             </button>
             <button
-              className={`nav-item ${activeTab === 'market-research' ? 'active' : ''}`}
-              onClick={() => onSelectTab('market-research')}
-              id="nav-research-btn"
+              className={`nav-item ${activeTab === 'chatbot' ? 'active' : ''}`}
+              onClick={() => onSelectTab('chatbot')}
+              id="nav-chatbot-btn"
             >
-              <TrendingUp size={18} />
-              <span>Data Analyst / Pitch Hub</span>
+              <Bot size={18} />
+              <span>Offline AI Benchmark</span>
+            </button>
+            <button
+              className={`nav-item ${activeTab === 'backup-restore' ? 'active' : ''}`}
+              onClick={() => onSelectTab('backup-restore')}
+              id="nav-backup-restore-btn"
+            >
+              <Database size={18} />
+              <span>Backup & Restore</span>
             </button>
             <button
               className={`nav-item ${activeTab === 'audit' ? 'active' : ''}`}
@@ -116,27 +156,43 @@ export default function Sidebar({ activeTab, onSelectTab, currentUser }) {
               id="nav-audit-btn"
             >
               <ShieldAlert size={18} />
-              <span>Security & Audit Trail</span>
+              <span>Security & Audit Logs</span>
+            </button>
+            <button
+              className={`nav-item ${activeTab === 'market-research' ? 'active' : ''}`}
+              onClick={() => onSelectTab('market-research')}
+              id="nav-research-btn"
+            >
+              <TrendingUp size={18} />
+              <span>Market Research</span>
             </button>
           </>
         ) : (
           <>
-            <div className="nav-section-title">Teacher Portal</div>
+            <div className="nav-section-title">Faculty Portal</div>
+            <button
+              className={`nav-item ${activeTab === 'faculty-portal' ? 'active' : ''}`}
+              onClick={() => onSelectTab('faculty-portal')}
+              id="nav-teacher-portal-btn"
+            >
+              <UserCheck size={18} />
+              <span>My Teaching Dashboard</span>
+            </button>
             <button
               className={`nav-item ${activeTab === 'timetable' ? 'active' : ''}`}
               onClick={() => onSelectTab('timetable')}
               id="nav-my-timetable-btn"
             >
               <Calendar size={18} />
-              <span>My Teaching Schedule</span>
+              <span>My Schedule Grid</span>
             </button>
             <button
-              className={`nav-item ${activeTab === 'faculty-portal' ? 'active' : ''}`}
-              onClick={() => onSelectTab('faculty-portal')}
-              id="nav-my-preferences-btn"
+              className={`nav-item ${activeTab === 'chatbot' ? 'active' : ''}`}
+              onClick={() => onSelectTab('chatbot')}
+              id="nav-teacher-chatbot-btn"
             >
-              <UserCheck size={18} />
-              <span>Subject & Slot Preferences</span>
+              <Bot size={18} />
+              <span>Offline AI Assistant</span>
             </button>
           </>
         )}
@@ -149,7 +205,7 @@ export default function Sidebar({ activeTab, onSelectTab, currentUser }) {
           </div>
           <div className="user-details">
             <div className="name">{currentUser?.fullName}</div>
-            <div className="role-tag">{currentUser?.designation || currentUser?.role}</div>
+            <div className="role-tag">{currentUser?.designation || (isSuperUser ? 'HOD / ADMIN' : 'TEACHER')}</div>
           </div>
         </div>
       </div>
