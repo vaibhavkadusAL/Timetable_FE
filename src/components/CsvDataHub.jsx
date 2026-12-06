@@ -18,7 +18,6 @@ import {
   Sparkles
 } from 'lucide-react';
 import { api } from '../services/api';
-import * as XLSX from 'xlsx';
 
 const ENTITY_TYPES = [
   { key: 'rooms', label: 'Classrooms / Rooms', icon: Building, sample: 'RoomNumber,Building,Floor,Capacity,RoomType\n101,Main Block,1,60,CLASSROOM\n102,Main Block,1,60,CLASSROOM' },

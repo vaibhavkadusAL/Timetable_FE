@@ -1,6 +1,7 @@
 // API Client service for AMSA Timetable System
 
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8080/api';
+const RAW_API_BASE = (import.meta.env.VITE_API_BASE || 'http://localhost:8080/api').trim().replace(/\/+$/, '');
+const API_BASE = RAW_API_BASE.endsWith('/api') ? RAW_API_BASE : `${RAW_API_BASE}/api`;
 
 function getHeaders(isMultipart = false) {
   const token = localStorage.getItem('amsa_token');
