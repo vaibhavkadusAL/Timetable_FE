@@ -5,7 +5,7 @@ import { api } from '../services/api';
 export default function FacultyView({ faculty, subjects, batches, onRefreshData }) {
   const [newFaculty, setNewFaculty] = useState({
     username: '',
-    password: 'Teacher@123',
+    password: '',
     fullName: '',
     email: '',
     designation: 'Assistant Professor',
@@ -43,7 +43,7 @@ export default function FacultyView({ faculty, subjects, batches, onRefreshData 
       await api.createFaculty(newFaculty);
       setNewFaculty({
         username: '',
-        password: 'Teacher@123',
+        password: '',
         fullName: '',
         email: '',
         designation: 'Assistant Professor',
@@ -183,6 +183,21 @@ export default function FacultyView({ faculty, subjects, batches, onRefreshData 
                 <option value="Assistant Professor">Assistant Professor</option>
                 <option value="Lecturer / Lab Instructor">Lecturer / Lab Instructor</option>
               </select>
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">Initial Password *</label>
+              <input
+                type="password"
+                className="form-input"
+                placeholder="Min 10 chars (upper, lower, number, symbol)"
+                required
+                minLength={10}
+                maxLength={128}
+                autoComplete="new-password"
+                value={newFaculty.password}
+                onChange={(e) => setNewFaculty({ ...newFaculty, password: e.target.value })}
+              />
             </div>
 
             <div className="form-group">

@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Sparkles, Shield, UserCheck, Moon, Sun, LogOut, CheckCircle2, Bell, School, Menu, X } from 'lucide-react';
+import { Sparkles, KeyRound, Moon, Sun, LogOut, CheckCircle2, Bell, School, Menu, X } from 'lucide-react';
 import { api } from '../services/api';
 import NotificationCenterModal from './NotificationCenterModal';
+import ChangePasswordModal from './ChangePasswordModal';
 
 export default function Navbar({
   currentUser,
-  onSwitchRole,
   onLogout,
   theme,
   onToggleTheme,
@@ -15,6 +15,7 @@ export default function Navbar({
 }) {
   const isSuperUser = currentUser?.role === 'ROLE_SUPER_USER' || currentUser?.role === 'ROLE_ADMIN' || currentUser?.role === 'ROLE_HOD';
   const [showNotifications, setShowNotifications] = useState(false);
+  const [showChangePassword, setShowChangePassword] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
 
   useEffect(() => {
@@ -113,30 +114,15 @@ export default function Navbar({
           )}
         </button>
 
-        {/* Quick Role Switcher */}
-        <div className="navbar-role-switcher" style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'var(--bg-glass-strong)', padding: '6px 10px', borderRadius: 'var(--radius-full)', border: '1px solid var(--border-color)' }}>
-          <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 600 }}>SWITCH VIEW:</span>
-          <select
-            value={currentUser?.username || 'admin'}
-            onChange={(e) => onSwitchRole(e.target.value)}
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: 'var(--text-primary)',
-              fontWeight: 600,
-              fontSize: '0.85rem',
-              cursor: 'pointer',
-              outline: 'none'
-            }}
-          >
-            <option value="admin" style={{ background: '#1e293b', color: '#fff' }}>HOD: Dr. Sanjeev Roy</option>
-            <option value="abhishek" style={{ background: '#1e293b', color: '#fff' }}>Teacher: Dr. Abhishek Sharma</option>
-            <option value="priya" style={{ background: '#1e293b', color: '#fff' }}>Teacher: Prof. Priya Verma</option>
-            <option value="rajesh" style={{ background: '#1e293b', color: '#fff' }}>Teacher: Dr. Rajesh Kumar</option>
-            <option value="sunita" style={{ background: '#1e293b', color: '#fff' }}>Teacher: Prof. Sunita Patil</option>
-            <option value="vikram" style={{ background: '#1e293b', color: '#fff' }}>Teacher: Dr. Vikram Malhotra</option>
-          </select>
-        </div>
+        {/* Account Role Badge + Change Password */}
+        <button
+          onClick={() => setShowChangePassword(true)}
+          className="btn-icon btn-secondary"
+          title="Change Password"
+          aria-label="Change Password"
+        >
+          <KeyRound size={17} />
+        </button>
 
         {/* Theme Toggle */}
         <button
@@ -176,6 +162,13 @@ export default function Navbar({
       <NotificationCenterModal
         isOpen={showNotifications}
         onClose={() => setShowNotifications(false)}
+      />
+
+      {/* Change Password Modal */}
+      <ChangePasswordModal
+        isOpen={showChangePassword}
+        onClose={() => setShowChangePassword(false)}
+        onPasswordChanged={onLogout}
       />
     </header>
   );

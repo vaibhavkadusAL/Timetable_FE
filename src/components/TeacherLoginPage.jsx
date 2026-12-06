@@ -3,8 +3,8 @@ import { GraduationCap, Lock, User, ArrowRight, CheckCircle2, AlertCircle, Spark
 import { api } from '../services/api';
 
 export default function TeacherLoginPage({ onLoginSuccess, onNavigate }) {
-  const [username, setUsername] = useState('abhishek');
-  const [password, setPassword] = useState('Teacher@123');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -13,18 +13,13 @@ export default function TeacherLoginPage({ onLoginSuccess, onNavigate }) {
     setLoading(true);
     setError(null);
     try {
-      const user = await api.loginTeacher(username, password);
+      const user = await api.loginTeacher(username.trim(), password);
       onLoginSuccess(user);
     } catch (err) {
       setError(err.message || 'Teacher authentication failed. Please check your credentials.');
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleDemoSelect = (u) => {
-    setUsername(u);
-    setPassword('Teacher@123');
   };
 
   return (
@@ -183,43 +178,6 @@ export default function TeacherLoginPage({ onLoginSuccess, onNavigate }) {
               )}
             </button>
           </form>
-
-          {/* Quick Demo Faculty Selector */}
-          <div style={{ marginTop: '24px', padding: '12px', background: 'rgba(255,255,255,0.03)', borderRadius: '8px', border: '1px dashed #334155' }}>
-            <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '1px' }}>
-              Quick Demo Faculty (Password: Teacher@123):
-            </span>
-            <div className="responsive-form-3col" style={{ marginTop: '8px' }}>
-              {[
-                { name: 'Dr. Abhishek', user: 'abhishek' },
-                { name: 'Prof. Priya', user: 'priya' },
-                { name: 'Dr. Rajesh', user: 'rajesh' },
-                { name: 'Prof. Sunita', user: 'sunita' },
-                { name: 'Dr. Vikram', user: 'vikram' }
-              ].map((f) => (
-                <button
-                  key={f.user}
-                  type="button"
-                  onClick={() => handleDemoSelect(f.user)}
-                  style={{
-                    padding: '6px 8px',
-                    background: username === f.user ? 'rgba(168, 85, 247, 0.3)' : 'rgba(255,255,255,0.05)',
-                    border: `1px solid ${username === f.user ? '#c084fc' : '#334155'}`,
-                    borderRadius: '6px',
-                    color: username === f.user ? '#f3e8ff' : '#cbd5e1',
-                    fontSize: '0.75rem',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    whiteSpace: 'nowrap',
-                    textOverflow: 'ellipsis',
-                    overflow: 'hidden'
-                  }}
-                >
-                  {f.name}
-                </button>
-              ))}
-            </div>
-          </div>
 
           {/* Navigation Links */}
           <div style={{

@@ -68,33 +68,31 @@ export default function App() {
     setCurrentRoute(path);
   };
 
-  // Check login on startup
+  // Restore active authenticated session on startup cleanly (no auto-login)
   useEffect(() => {
-    const savedUser = api.getCurrentUser();
     const path = window.location.pathname || '/';
     const isPublicOrLoginRoute = path === '/hod-login' || path === '/teacher-login' || path === '/timetable' || path.startsWith('/public/');
 
-    if (savedUser) {
-      setCurrentUser(savedUser);
-      if (!isAdminRole(savedUser.role) && activeTab !== 'faculty-portal' && activeTab !== 'timetable' && activeTab !== 'chatbot') {
-        setActiveTab('faculty-portal');
-      }
+    if (isPublicOrLoginRoute) {
       setInitializing(false);
-    } else if (!isPublicOrLoginRoute) {
-      // Default to initial demo login as admin for instant demo evaluation on root
-      api.login('admin', 'admin123')
-        .then((data) => {
-          setCurrentUser(data);
-        })
-        .catch(() => {
-          // If auto login fails, user can use login portals
-        })
-        .finally(() => {
-          setInitializing(false);
-        });
-    } else {
-      setInitializing(false);
+      return;
     }
+
+    api.restoreSession()
+      .then((user) => {
+        if (user && user.username) {
+          setCurrentUser(user);
+          if (!isAdminRole(user.role) && activeTab !== 'faculty-portal' && activeTab !== 'timetable' && activeTab !== 'chatbot') {
+            setActiveTab('faculty-portal');
+          }
+        }
+      })
+      .catch(() => {
+        setCurrentUser(null);
+      })
+      .finally(() => {
+        setInitializing(false);
+      });
   }, []);
 
   const loadMasterData = async () => {
@@ -116,8 +114,8 @@ export default function App() {
       setPeriods(p || []);
       setAllocations(a || []);
       setFacultyList(f || []);
-    } catch (err) {
-      console.error('Failed to load master data', err);
+    } catch {
+      // Master data fetch error handled safely via empty fallback states
     } finally {
       setLoadingData(false);
     }
@@ -133,29 +131,16 @@ export default function App() {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   };
 
-  const handleSwitchRole = async (username) => {
-    try {
-      let pass = 'Teacher@123';
-      if (username === 'admin') pass = 'admin123';
-      const data = await api.login(username, pass);
-      setCurrentUser(data);
-      const isHOD = isAdminRole(data.role);
-      if (isHOD) {
-        setActiveTab('dashboard');
-        navigateTo('/hod/dashboard');
-        loadMasterData();
-      } else {
-        setActiveTab('faculty-portal');
-        navigateTo('/teacher/dashboard');
-      }
-    } catch (err) {
-      alert(`Failed to switch role to ${username}: ` + err.message);
-    }
-  };
-
-  const handleLogout = () => {
-    api.logout();
+  const handleLogout = async () => {
+    await api.logout();
     setCurrentUser(null);
+    setRooms([]);
+    setLabs([]);
+    setBatches([]);
+    setSubjects([]);
+    setPeriods([]);
+    setAllocations([]);
+    setFacultyList([]);
     navigateTo('/hod-login');
   };
 
@@ -258,7 +243,6 @@ export default function App() {
       <div className="main-wrapper">
         <Navbar
           currentUser={currentUser}
-          onSwitchRole={handleSwitchRole}
           onLogout={handleLogout}
           theme={theme}
           onToggleTheme={handleToggleTheme}

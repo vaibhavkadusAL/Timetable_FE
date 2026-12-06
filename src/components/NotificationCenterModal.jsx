@@ -12,8 +12,8 @@ export default function NotificationCenterModal({ isOpen, onClose }) {
     try {
       const data = await api.getMyNotifications();
       setNotifications(Array.isArray(data) ? data : []);
-    } catch (err) {
-      console.error('Failed to load notifications', err);
+    } catch {
+      setNotifications([]);
     } finally {
       setLoading(false);
     }
@@ -29,8 +29,8 @@ export default function NotificationCenterModal({ isOpen, onClose }) {
     try {
       await api.markNotificationAsRead(id);
       setNotifications(prev => prev.map(n => n.id === id ? { ...n, isRead: true } : n));
-    } catch (err) {
-      console.error(err);
+    } catch {
+      // Handled gracefully without leaking error stack
     }
   };
 
@@ -38,8 +38,8 @@ export default function NotificationCenterModal({ isOpen, onClose }) {
     try {
       await api.markAllNotificationsAsRead();
       setNotifications(prev => prev.map(n => ({ ...n, isRead: true })));
-    } catch (err) {
-      console.error(err);
+    } catch {
+      // Handled gracefully without leaking error stack
     }
   };
 

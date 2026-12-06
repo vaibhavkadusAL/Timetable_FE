@@ -1,10 +1,49 @@
-// API Client service for AMSA Timetable System
+// Secure API Client service for AMSA Timetable System
 
 const RAW_API_BASE = (import.meta.env.VITE_API_BASE || 'http://localhost:8080/api').trim().replace(/\/+$/, '');
 const API_BASE = RAW_API_BASE.endsWith('/api') ? RAW_API_BASE : `${RAW_API_BASE}/api`;
+const SESSION_TOKEN_KEY = 'amsa_session_token';
+
+let inMemoryToken = null;
+let refreshPromise = null;
+
+// Clean up any legacy persistent localStorage credentials from older versions
+try {
+  localStorage.removeItem('amsa_token');
+  localStorage.removeItem('amsa_user');
+} catch {
+  // Ignore storage restrictions
+}
+
+function getAccessToken() {
+  if (inMemoryToken) return inMemoryToken;
+  try {
+    const stored = sessionStorage.getItem(SESSION_TOKEN_KEY);
+    if (stored) {
+      inMemoryToken = stored;
+      return stored;
+    }
+  } catch {
+    // Ignore storage restrictions
+  }
+  return null;
+}
+
+function setAccessToken(token) {
+  inMemoryToken = token || null;
+  try {
+    if (token) {
+      sessionStorage.setItem(SESSION_TOKEN_KEY, token);
+    } else {
+      sessionStorage.removeItem(SESSION_TOKEN_KEY);
+    }
+  } catch {
+    // Ignore storage restrictions
+  }
+}
 
 function getHeaders(isMultipart = false) {
-  const token = localStorage.getItem('amsa_token');
+  const token = getAccessToken();
   const headers = {};
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;
@@ -17,12 +56,12 @@ function getHeaders(isMultipart = false) {
 
 async function handleResponse(res) {
   if (!res.ok) {
-    let errorMsg = 'API request failed';
+    let errorMsg = 'Request failed';
     try {
       const data = await res.json();
-      errorMsg = data.message || data.error || JSON.stringify(data);
+      errorMsg = data.message || data.error || 'Request failed';
     } catch {
-      errorMsg = (await res.text()) || res.statusText;
+      errorMsg = res.statusText || 'Request failed';
     }
     throw new Error(errorMsg);
   }
@@ -30,18 +69,75 @@ async function handleResponse(res) {
   return res.json();
 }
 
+async function tryRefreshAccessToken() {
+  if (refreshPromise) return refreshPromise;
+  refreshPromise = (async () => {
+    try {
+      const res = await fetch(`${API_BASE}/auth/refresh`, {
+        method: 'POST',
+        credentials: 'include'
+      });
+      if (!res.ok) {
+        setAccessToken(null);
+        return null;
+      }
+      const data = await res.json();
+      if (data?.token) {
+        setAccessToken(data.token);
+        return data;
+      }
+      setAccessToken(null);
+      return null;
+    } catch {
+      setAccessToken(null);
+      return null;
+    } finally {
+      refreshPromise = null;
+    }
+  })();
+  return refreshPromise;
+}
+
+async function authFetch(url, options = {}) {
+  const isMultipart = Boolean(options.isMultipart);
+  const { isMultipart: _ignored, headers: extraHeaders, ...restOptions } = options;
+  const doFetch = () =>
+    fetch(url, {
+      ...restOptions,
+      credentials: 'include',
+      headers: {
+        ...getHeaders(isMultipart),
+        ...(extraHeaders || {})
+      }
+    });
+
+  let res = await doFetch();
+  if (res.status === 401 && getAccessToken()) {
+    const refreshed = await tryRefreshAccessToken();
+    if (refreshed?.token) {
+      res = await doFetch();
+    }
+  }
+  return res;
+}
+
+async function authJson(url, options = {}) {
+  const res = await authFetch(url, options);
+  return handleResponse(res);
+}
+
 export const api = {
   // Auth
   login: async (username, password) => {
     const res = await fetch(`${API_BASE}/auth/login`, {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username, password })
     });
     const data = await handleResponse(res);
-    if (data.token) {
-      localStorage.setItem('amsa_token', data.token);
-      localStorage.setItem('amsa_user', JSON.stringify(data));
+    if (data?.token) {
+      setAccessToken(data.token);
     }
     return data;
   },
@@ -49,13 +145,13 @@ export const api = {
   loginHod: async (username, password) => {
     const res = await fetch(`${API_BASE}/auth/login/hod`, {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username, password })
     });
     const data = await handleResponse(res);
-    if (data.token) {
-      localStorage.setItem('amsa_token', data.token);
-      localStorage.setItem('amsa_user', JSON.stringify(data));
+    if (data?.token) {
+      setAccessToken(data.token);
     }
     return data;
   },
@@ -63,151 +159,174 @@ export const api = {
   loginTeacher: async (username, password) => {
     const res = await fetch(`${API_BASE}/auth/login/teacher`, {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username, password })
     });
     const data = await handleResponse(res);
-    if (data.token) {
-      localStorage.setItem('amsa_token', data.token);
-      localStorage.setItem('amsa_user', JSON.stringify(data));
+    if (data?.token) {
+      setAccessToken(data.token);
     }
     return data;
   },
 
-  register: async (payload) => {
-    const res = await fetch(`${API_BASE}/auth/register`, {
+  register: (payload) => authJson(`${API_BASE}/auth/register`, {
+    method: 'POST',
+    body: JSON.stringify(payload)
+  }),
+
+  getMe: () => authJson(`${API_BASE}/auth/me`),
+
+  restoreSession: async () => {
+    const existingToken = getAccessToken();
+    if (existingToken) {
+      try {
+        return await authJson(`${API_BASE}/auth/me`);
+      } catch {
+        setAccessToken(null);
+      }
+    }
+    const refreshed = await tryRefreshAccessToken();
+    return refreshed || null;
+  },
+
+  changePassword: async (currentPassword, newPassword) => {
+    const res = await authJson(`${API_BASE}/auth/change-password`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+      body: JSON.stringify({ currentPassword, newPassword })
     });
-    const data = await handleResponse(res);
-    if (data.token) {
-      localStorage.setItem('amsa_token', data.token);
-      localStorage.setItem('amsa_user', JSON.stringify(data));
+    setAccessToken(null);
+    return res;
+  },
+
+  logout: async () => {
+    const token = getAccessToken();
+    try {
+      await fetch(`${API_BASE}/auth/logout`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      });
+    } catch {
+      // Clear local session state even if network call fails
+    } finally {
+      setAccessToken(null);
+      try {
+        localStorage.removeItem('amsa_token');
+        localStorage.removeItem('amsa_user');
+      } catch {
+        // Ignore storage restrictions
+      }
     }
-    return data;
-  },
-
-  getCurrentUser: () => {
-    const userStr = localStorage.getItem('amsa_user');
-    return userStr ? JSON.parse(userStr) : null;
-  },
-
-  logout: () => {
-    localStorage.removeItem('amsa_token');
-    localStorage.removeItem('amsa_user');
   },
 
   // Teacher Owner APIs (/api/teacher/me/**)
-  getTeacherProfile: () => fetch(`${API_BASE}/teacher/me/profile`, { headers: getHeaders() }).then(handleResponse),
-  getTeacherSchedule: () => fetch(`${API_BASE}/teacher/me/schedule`, { headers: getHeaders() }).then(handleResponse),
-  getTeacherSubjects: () => fetch(`${API_BASE}/teacher/me/subjects`, { headers: getHeaders() }).then(handleResponse),
-  getTeacherWorkload: () => fetch(`${API_BASE}/teacher/me/workload`, { headers: getHeaders() }).then(handleResponse),
-  getTeacherTodayClasses: () => fetch(`${API_BASE}/teacher/me/today-classes`, { headers: getHeaders() }).then(handleResponse),
-  updateTeacherPreferences: (preferences) => fetch(`${API_BASE}/teacher/me/preferences`, {
+  getTeacherProfile: () => authJson(`${API_BASE}/teacher/me/profile`),
+  getTeacherSchedule: () => authJson(`${API_BASE}/teacher/me/schedule`),
+  getTeacherSubjects: () => authJson(`${API_BASE}/teacher/me/subjects`),
+  getTeacherWorkload: () => authJson(`${API_BASE}/teacher/me/workload`),
+  getTeacherTodayClasses: () => authJson(`${API_BASE}/teacher/me/today-classes`),
+  updateTeacherPreferences: (preferences) => authJson(`${API_BASE}/teacher/me/preferences`, {
     method: 'POST',
-    headers: getHeaders(),
     body: JSON.stringify(preferences)
-  }).then(handleResponse),
+  }),
 
   // Public / Student Timetable APIs (/api/public/**)
   getPublicAcademicStructure: () => fetch(`${API_BASE}/public/structure`).then(handleResponse),
-  getPublicBatchTimetable: (batchId) => fetch(`${API_BASE}/public/batch/${batchId}`).then(handleResponse),
+  getPublicBatchTimetable: (batchId) => fetch(`${API_BASE}/public/batch/${encodeURIComponent(batchId)}`).then(handleResponse),
   getPublicRoomTimetable: (roomNumber) => fetch(`${API_BASE}/public/room/${encodeURIComponent(roomNumber)}`).then(handleResponse),
-  getPublicGrid: (scopeType = 'ALL', scopeId = 1) => fetch(`${API_BASE}/public/grid?scopeType=${scopeType}&scopeId=${scopeId}`).then(handleResponse),
+  getPublicGrid: (scopeType = 'BATCH', scopeId = 1) => fetch(`${API_BASE}/public/grid?scopeType=${encodeURIComponent(scopeType)}&scopeId=${encodeURIComponent(scopeId)}`).then(handleResponse),
 
   // Academic Setup APIs (/api/academic/**)
-  getAcademicYears: () => fetch(`${API_BASE}/academic/years`, { headers: getHeaders() }).then(handleResponse),
-  createAcademicYear: (year) => fetch(`${API_BASE}/academic/years`, { method: 'POST', headers: getHeaders(), body: JSON.stringify(year) }).then(handleResponse),
-  setCurrentAcademicYear: (id) => fetch(`${API_BASE}/academic/years/${id}/set-current`, { method: 'PUT', headers: getHeaders() }).then(handleResponse),
-  deleteAcademicYear: (id) => fetch(`${API_BASE}/academic/years/${id}`, { method: 'DELETE', headers: getHeaders() }).then(handleResponse),
+  getAcademicYears: () => authJson(`${API_BASE}/academic/years`),
+  createAcademicYear: (year) => authJson(`${API_BASE}/academic/years`, { method: 'POST', body: JSON.stringify(year) }),
+  setCurrentAcademicYear: (id) => authJson(`${API_BASE}/academic/years/${id}/set-current`, { method: 'PUT' }),
+  deleteAcademicYear: (id) => authJson(`${API_BASE}/academic/years/${id}`, { method: 'DELETE' }),
 
-  getDepartments: () => fetch(`${API_BASE}/academic/departments`, { headers: getHeaders() }).then(handleResponse),
-  createDepartment: (dept) => fetch(`${API_BASE}/academic/departments`, { method: 'POST', headers: getHeaders(), body: JSON.stringify(dept) }).then(handleResponse),
-  updateDepartment: (id, dept) => fetch(`${API_BASE}/academic/departments/${id}`, { method: 'PUT', headers: getHeaders(), body: JSON.stringify(dept) }).then(handleResponse),
-  deleteDepartment: (id) => fetch(`${API_BASE}/academic/departments/${id}`, { method: 'DELETE', headers: getHeaders() }).then(handleResponse),
+  getDepartments: () => authJson(`${API_BASE}/academic/departments`),
+  createDepartment: (dept) => authJson(`${API_BASE}/academic/departments`, { method: 'POST', body: JSON.stringify(dept) }),
+  updateDepartment: (id, dept) => authJson(`${API_BASE}/academic/departments/${id}`, { method: 'PUT', body: JSON.stringify(dept) }),
+  deleteDepartment: (id) => authJson(`${API_BASE}/academic/departments/${id}`, { method: 'DELETE' }),
 
   // Reports APIs (/api/reports/**)
-  getDashboardStats: () => fetch(`${API_BASE}/reports/dashboard-stats`, { headers: getHeaders() }).then(handleResponse),
+  getDashboardStats: () => authJson(`${API_BASE}/reports/dashboard-stats`),
   getFacultyWorkloadReport: (params = {}) => {
     const q = new URLSearchParams();
     if (params.department) q.append('department', params.department);
     if (params.academicYear) q.append('academicYear', params.academicYear);
-    return fetch(`${API_BASE}/reports/faculty-workload?${q.toString()}`, { headers: getHeaders() }).then(handleResponse);
+    return authJson(`${API_BASE}/reports/faculty-workload?${q.toString()}`);
   },
   getRoomUtilizationReport: (params = {}) => {
     const q = new URLSearchParams();
     if (params.dayOfWeek) q.append('dayOfWeek', params.dayOfWeek);
     if (params.periodIndex) q.append('periodIndex', params.periodIndex);
-    return fetch(`${API_BASE}/reports/room-utilization?${q.toString()}`, { headers: getHeaders() }).then(handleResponse);
+    return authJson(`${API_BASE}/reports/room-utilization?${q.toString()}`);
   },
 
   // Application Backup & Restore (/api/backup/**)
-  exportBackup: () => fetch(`${API_BASE}/backup/export`, { headers: getHeaders() }).then(handleResponse),
-  restoreBackup: (backupData) => fetch(`${API_BASE}/backup/restore`, {
+  exportBackup: () => authJson(`${API_BASE}/backup/export`),
+  restoreBackup: (backupData) => authJson(`${API_BASE}/backup/restore`, {
     method: 'POST',
-    headers: getHeaders(),
     body: JSON.stringify(backupData)
-  }).then(handleResponse),
+  }),
 
   // Notifications (/api/notifications/**)
-  getMyNotifications: () => fetch(`${API_BASE}/notifications/my`, { headers: getHeaders() }).then(handleResponse),
-  markNotificationAsRead: (id) => fetch(`${API_BASE}/notifications/${id}/read`, { method: 'PUT', headers: getHeaders() }).then(handleResponse),
-  markAllNotificationsAsRead: () => fetch(`${API_BASE}/notifications/read-all`, { method: 'PUT', headers: getHeaders() }).then(handleResponse),
+  getMyNotifications: () => authJson(`${API_BASE}/notifications/my`),
+  markNotificationAsRead: (id) => authJson(`${API_BASE}/notifications/${id}/read`, { method: 'PUT' }),
+  markAllNotificationsAsRead: () => authJson(`${API_BASE}/notifications/read-all`, { method: 'PUT' }),
 
   // Master Data: Rooms
-  getRooms: () => fetch(`${API_BASE}/master/rooms`, { headers: getHeaders() }).then(handleResponse),
-  createRoom: (room) => fetch(`${API_BASE}/master/rooms`, { method: 'POST', headers: getHeaders(), body: JSON.stringify(room) }).then(handleResponse),
-  updateRoom: (id, room) => fetch(`${API_BASE}/master/rooms/${id}`, { method: 'PUT', headers: getHeaders(), body: JSON.stringify(room) }).then(handleResponse),
-  deleteRoom: (id) => fetch(`${API_BASE}/master/rooms/${id}`, { method: 'DELETE', headers: getHeaders() }).then(handleResponse),
+  getRooms: () => authJson(`${API_BASE}/master/rooms`),
+  createRoom: (room) => authJson(`${API_BASE}/master/rooms`, { method: 'POST', body: JSON.stringify(room) }),
+  updateRoom: (id, room) => authJson(`${API_BASE}/master/rooms/${id}`, { method: 'PUT', body: JSON.stringify(room) }),
+  deleteRoom: (id) => authJson(`${API_BASE}/master/rooms/${id}`, { method: 'DELETE' }),
 
   // Master Data: Labs
-  getLabs: () => fetch(`${API_BASE}/master/labs`, { headers: getHeaders() }).then(handleResponse),
-  createLab: (lab) => fetch(`${API_BASE}/master/labs`, { method: 'POST', headers: getHeaders(), body: JSON.stringify(lab) }).then(handleResponse),
-  updateLab: (id, lab) => fetch(`${API_BASE}/master/labs/${id}`, { method: 'PUT', headers: getHeaders(), body: JSON.stringify(lab) }).then(handleResponse),
-  deleteLab: (id) => fetch(`${API_BASE}/master/labs/${id}`, { method: 'DELETE', headers: getHeaders() }).then(handleResponse),
+  getLabs: () => authJson(`${API_BASE}/master/labs`),
+  createLab: (lab) => authJson(`${API_BASE}/master/labs`, { method: 'POST', body: JSON.stringify(lab) }),
+  updateLab: (id, lab) => authJson(`${API_BASE}/master/labs/${id}`, { method: 'PUT', body: JSON.stringify(lab) }),
+  deleteLab: (id) => authJson(`${API_BASE}/master/labs/${id}`, { method: 'DELETE' }),
 
   // Master Data: Batches
-  getBatches: () => fetch(`${API_BASE}/master/batches`, { headers: getHeaders() }).then(handleResponse),
-  createBatch: (batch) => fetch(`${API_BASE}/master/batches`, { method: 'POST', headers: getHeaders(), body: JSON.stringify(batch) }).then(handleResponse),
-  updateBatch: (id, batch) => fetch(`${API_BASE}/master/batches/${id}`, { method: 'PUT', headers: getHeaders(), body: JSON.stringify(batch) }).then(handleResponse),
-  deleteBatch: (id) => fetch(`${API_BASE}/master/batches/${id}`, { method: 'DELETE', headers: getHeaders() }).then(handleResponse),
+  getBatches: () => authJson(`${API_BASE}/master/batches`),
+  createBatch: (batch) => authJson(`${API_BASE}/master/batches`, { method: 'POST', body: JSON.stringify(batch) }),
+  updateBatch: (id, batch) => authJson(`${API_BASE}/master/batches/${id}`, { method: 'PUT', body: JSON.stringify(batch) }),
+  deleteBatch: (id) => authJson(`${API_BASE}/master/batches/${id}`, { method: 'DELETE' }),
 
   // Master Data: Subjects
-  getSubjects: () => fetch(`${API_BASE}/master/subjects`, { headers: getHeaders() }).then(handleResponse),
-  createSubject: (subject) => fetch(`${API_BASE}/master/subjects`, { method: 'POST', headers: getHeaders(), body: JSON.stringify(subject) }).then(handleResponse),
-  updateSubject: (id, subject) => fetch(`${API_BASE}/master/subjects/${id}`, { method: 'PUT', headers: getHeaders(), body: JSON.stringify(subject) }).then(handleResponse),
-  deleteSubject: (id) => fetch(`${API_BASE}/master/subjects/${id}`, { method: 'DELETE', headers: getHeaders() }).then(handleResponse),
+  getSubjects: () => authJson(`${API_BASE}/master/subjects`),
+  createSubject: (subject) => authJson(`${API_BASE}/master/subjects`, { method: 'POST', body: JSON.stringify(subject) }),
+  updateSubject: (id, subject) => authJson(`${API_BASE}/master/subjects/${id}`, { method: 'PUT', body: JSON.stringify(subject) }),
+  deleteSubject: (id) => authJson(`${API_BASE}/master/subjects/${id}`, { method: 'DELETE' }),
 
   // Master Data: Periods
-  getPeriods: () => fetch(`${API_BASE}/master/periods`, { headers: getHeaders() }).then(handleResponse),
-  createPeriod: (period) => fetch(`${API_BASE}/master/periods`, { method: 'POST', headers: getHeaders(), body: JSON.stringify(period) }).then(handleResponse),
+  getPeriods: () => authJson(`${API_BASE}/master/periods`),
+  createPeriod: (period) => authJson(`${API_BASE}/master/periods`, { method: 'POST', body: JSON.stringify(period) }),
 
   // Master Data: Allocations
-  getAllocations: () => fetch(`${API_BASE}/master/allocations`, { headers: getHeaders() }).then(handleResponse),
-  saveAllocation: (allocation) => fetch(`${API_BASE}/master/allocations`, { method: 'POST', headers: getHeaders(), body: JSON.stringify(allocation) }).then(handleResponse),
-  deleteAllocation: (id) => fetch(`${API_BASE}/master/allocations/${id}`, { method: 'DELETE', headers: getHeaders() }).then(handleResponse),
+  getAllocations: () => authJson(`${API_BASE}/master/allocations`),
+  saveAllocation: (allocation) => authJson(`${API_BASE}/master/allocations`, { method: 'POST', body: JSON.stringify(allocation) }),
+  deleteAllocation: (id) => authJson(`${API_BASE}/master/allocations/${id}`, { method: 'DELETE' }),
 
   // Faculty Management & Preferences
-  getFaculty: () => fetch(`${API_BASE}/faculty`, { headers: getHeaders() }).then(handleResponse),
-  getTeachingFaculty: () => fetch(`${API_BASE}/faculty/teaching`, { headers: getHeaders() }).then(handleResponse),
-  createFaculty: (user) => fetch(`${API_BASE}/faculty`, { method: 'POST', headers: getHeaders(), body: JSON.stringify(user) }).then(handleResponse),
-  deleteFaculty: (id) => fetch(`${API_BASE}/faculty/${id}`, { method: 'DELETE', headers: getHeaders() }).then(handleResponse),
-  getAllFacultyMappings: () => fetch(`${API_BASE}/faculty/mappings`, { headers: getHeaders() }).then(handleResponse),
-  getFacultyMappings: (facultyId) => fetch(`${API_BASE}/faculty/${facultyId}/subjects`, { headers: getHeaders() }).then(handleResponse),
-  saveFacultyMapping: (mapping) => fetch(`${API_BASE}/faculty/mapping`, { method: 'POST', headers: getHeaders(), body: JSON.stringify(mapping) }).then(handleResponse),
-  deleteFacultyMapping: (id) => fetch(`${API_BASE}/faculty/mapping/${id}`, { method: 'DELETE', headers: getHeaders() }).then(handleResponse),
+  getFaculty: () => authJson(`${API_BASE}/faculty`),
+  getTeachingFaculty: () => authJson(`${API_BASE}/faculty/teaching`),
+  createFaculty: (user) => authJson(`${API_BASE}/faculty`, { method: 'POST', body: JSON.stringify(user) }),
+  deleteFaculty: (id) => authJson(`${API_BASE}/faculty/${id}`, { method: 'DELETE' }),
+  getAllFacultyMappings: () => authJson(`${API_BASE}/faculty/mappings`),
+  getFacultyMappings: (facultyId) => authJson(`${API_BASE}/faculty/${facultyId}/subjects`),
+  saveFacultyMapping: (mapping) => authJson(`${API_BASE}/faculty/mapping`, { method: 'POST', body: JSON.stringify(mapping) }),
+  deleteFacultyMapping: (id) => authJson(`${API_BASE}/faculty/mapping/${id}`, { method: 'DELETE' }),
 
   // Timetable Operations
-  generateTimetable: (params = {}) => fetch(`${API_BASE}/timetable/generate`, {
+  generateTimetable: (params = {}) => authJson(`${API_BASE}/timetable/generate`, {
     method: 'POST',
-    headers: getHeaders(),
     body: JSON.stringify(params)
-  }).then(handleResponse),
+  }),
 
-  getTimetableGrid: (scopeType = 'ALL', scopeId = 1) => fetch(`${API_BASE}/timetable/grid?scopeType=${scopeType}&scopeId=${scopeId}`, {
-    headers: getHeaders()
-  }).then(handleResponse),
+  getTimetableGrid: (scopeType = 'ALL', scopeId = 1) => authJson(
+    `${API_BASE}/timetable/grid?scopeType=${encodeURIComponent(scopeType)}&scopeId=${encodeURIComponent(scopeId)}`
+  ),
 
   getTimetableSlots: (filters = {}) => {
     const params = new URLSearchParams();
@@ -216,97 +335,82 @@ export const api = {
     if (filters.roomId) params.append('roomId', filters.roomId);
     if (filters.labId) params.append('labId', filters.labId);
     if (filters.dayOfWeek) params.append('dayOfWeek', filters.dayOfWeek);
-    return fetch(`${API_BASE}/timetable/slots?${params.toString()}`, { headers: getHeaders() }).then(handleResponse);
+    return authJson(`${API_BASE}/timetable/slots?${params.toString()}`);
   },
 
-  adjustSlot: (payload) => fetch(`${API_BASE}/timetable/adjust`, {
+  adjustSlot: (payload) => authJson(`${API_BASE}/timetable/adjust`, {
     method: 'POST',
-    headers: getHeaders(),
     body: JSON.stringify(payload)
-  }).then(handleResponse),
+  }),
 
-  resetTimetable: () => fetch(`${API_BASE}/timetable/reset`, { method: 'POST', headers: getHeaders() }).then(handleResponse),
+  resetTimetable: () => authJson(`${API_BASE}/timetable/reset`, { method: 'POST' }),
 
   // TARA: Offline AI/ML Academic Assistant
-  queryChatbot: (query, sessionId) => fetch(`${API_BASE}/chatbot/query`, {
+  queryChatbot: (query, sessionId) => authJson(`${API_BASE}/chatbot/query`, {
     method: 'POST',
-    headers: getHeaders(),
     body: JSON.stringify({ query, sessionId })
-  }).then(handleResponse),
+  }),
 
-  submitChatbotFeedback: (feedbackData) => fetch(`${API_BASE}/chatbot/feedback`, {
+  submitChatbotFeedback: (feedbackData) => authJson(`${API_BASE}/chatbot/feedback`, {
     method: 'POST',
-    headers: getHeaders(),
     body: JSON.stringify(feedbackData)
-  }).then(handleResponse),
+  }),
 
-  getChatbotFeedback: () => fetch(`${API_BASE}/chatbot/feedback`, {
-    headers: getHeaders()
-  }).then(handleResponse),
+  getChatbotFeedback: () => authJson(`${API_BASE}/chatbot/feedback`),
 
-  approveChatbotFeedback: (id, payload = {}) => fetch(`${API_BASE}/chatbot/feedback/${id}/approve`, {
+  approveChatbotFeedback: (id, payload = {}) => authJson(`${API_BASE}/chatbot/feedback/${id}/approve`, {
     method: 'POST',
-    headers: getHeaders(),
     body: JSON.stringify(payload)
-  }).then(handleResponse),
+  }),
 
-  getChatbotTrainingMetrics: () => fetch(`${API_BASE}/chatbot/training-metrics`, {
-    headers: getHeaders()
-  }).then(handleResponse),
+  getChatbotTrainingMetrics: () => authJson(`${API_BASE}/chatbot/training-metrics`),
 
-  runChatbotEvaluation: () => fetch(`${API_BASE}/chatbot/test-suite`, {
-    headers: getHeaders()
-  }).then(handleResponse),
+  runChatbotEvaluation: () => authJson(`${API_BASE}/chatbot/test-suite`),
 
-  // CSV Hub
-  exportTimetableCsvUrl: `${API_BASE}/csv/export/timetable`,
-  exportRoomsCsvUrl: `${API_BASE}/csv/export/rooms`,
-  exportSubjectsCsvUrl: `${API_BASE}/csv/export/subjects`,
-  exportFacultyCsvUrl: `${API_BASE}/csv/export/faculty`,
+  // CSV Hub (Authenticated Blob downloads & validated uploads)
+  downloadCsvExport: async (exportType) => {
+    const allowed = ['timetable', 'rooms', 'labs', 'batches', 'subjects', 'faculty'];
+    if (!allowed.includes(exportType)) {
+      throw new Error('Unsupported CSV export type.');
+    }
+    const res = await authFetch(`${API_BASE}/csv/export/${encodeURIComponent(exportType)}`, { method: 'GET' });
+    if (!res.ok) {
+      throw new Error('Failed to export CSV data.');
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `amsa_${exportType}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  },
 
   previewCsv: (entityType, file) => {
     const formData = new FormData();
     formData.append('file', file);
-    return fetch(`${API_BASE}/csv/preview?entityType=${entityType}`, {
+    return authJson(`${API_BASE}/csv/preview?entityType=${encodeURIComponent(entityType)}`, {
       method: 'POST',
-      headers: getHeaders(true),
+      isMultipart: true,
       body: formData
-    }).then(handleResponse);
+    });
   },
 
   commitCsv: (entityType, file) => {
     const formData = new FormData();
     formData.append('file', file);
-    return fetch(`${API_BASE}/csv/commit?entityType=${entityType}`, {
+    return authJson(`${API_BASE}/csv/commit?entityType=${encodeURIComponent(entityType)}`, {
       method: 'POST',
-      headers: getHeaders(true),
+      isMultipart: true,
       body: formData
-    }).then(handleResponse);
-  },
-
-  importRoomsCsv: (file) => {
-    const formData = new FormData();
-    formData.append('file', file);
-    return fetch(`${API_BASE}/csv/import/rooms`, {
-      method: 'POST',
-      headers: getHeaders(true),
-      body: formData
-    }).then(handleResponse);
-  },
-
-  importSubjectsCsv: (file) => {
-    const formData = new FormData();
-    formData.append('file', file);
-    return fetch(`${API_BASE}/csv/import/subjects`, {
-      method: 'POST',
-      headers: getHeaders(true),
-      body: formData
-    }).then(handleResponse);
+    });
   },
 
   // Market Research & Sales Pitch
-  getMarketResearch: () => fetch(`${API_BASE}/analytics/research`).then(handleResponse),
+  getMarketResearch: () => authJson(`${API_BASE}/analytics/research`),
 
   // Audit Logs
-  getAuditLogs: () => fetch(`${API_BASE}/audit`, { headers: getHeaders() }).then(handleResponse),
+  getAuditLogs: () => authJson(`${API_BASE}/audit`)
 };

@@ -20,7 +20,7 @@ import {
 import { api } from '../services/api';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import * as XLSX from 'xlsx';
+import { exportRowsToXlsx } from '../utils/exportExcel';
 
 const DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
 const TIME_SLOTS = [
@@ -137,22 +137,25 @@ export default function TeacherPortalView({ currentUser }) {
     doc.save(`My_Teaching_Schedule_${new Date().toISOString().slice(0, 10)}.pdf`);
   };
 
-  // Export Timetable Excel
-  const handleExportExcel = () => {
-    const rows = schedule.map((s) => ({
-      'Day': s.dayOfWeek,
-      'Period': `Period ${s.periodNumber ?? s.periodIndex} (${s.timeRange || (s.startTime && s.endTime ? `${s.startTime} - ${s.endTime}` : '')})`,
-      'Subject Code': s.subjectCode,
-      'Subject Name': s.subjectName,
-      'Batch / Class': s.batchName,
-      'Classroom / Lab': s.roomNumber || s.labName || '',
-      'Type': (s.isLab || s.sessionType === 'PRACTICAL' || s.labName) ? 'LAB PRACTICAL' : 'THEORY LECTURE'
-    }));
+  // Export Timetable Excel (formula-safe typed workbook)
+  const handleExportExcel = async () => {
+    const headers = ['Day', 'Period', 'Subject Code', 'Subject Name', 'Batch / Class', 'Classroom / Lab', 'Type'];
+    const rows = schedule.map((s) => [
+      s.dayOfWeek,
+      `Period ${s.periodNumber ?? s.periodIndex} (${s.timeRange || (s.startTime && s.endTime ? `${s.startTime} - ${s.endTime}` : '')})`,
+      s.subjectCode,
+      s.subjectName,
+      s.batchName,
+      s.roomNumber || s.labName || '',
+      (s.isLab || s.sessionType === 'PRACTICAL' || s.labName) ? 'LAB PRACTICAL' : 'THEORY LECTURE'
+    ]);
 
-    const ws = XLSX.utils.json_to_sheet(rows);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'My_Schedule');
-    XLSX.writeFile(wb, `My_Teaching_Schedule_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    await exportRowsToXlsx({
+      headers,
+      rows,
+      sheetName: 'My_Schedule',
+      fileName: `My_Teaching_Schedule_${new Date().toISOString().slice(0, 10)}.xlsx`
+    });
   };
 
   return (

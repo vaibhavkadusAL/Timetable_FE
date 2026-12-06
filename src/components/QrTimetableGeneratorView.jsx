@@ -244,7 +244,7 @@ export default function QrTimetableGeneratorView({ rooms = [], labs = [], batche
                 <a
                   href={url}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                   style={{
                     display: 'flex',
                     alignItems: 'center',

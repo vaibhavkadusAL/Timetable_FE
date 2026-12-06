@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import * as XLSX from 'xlsx';
+import { exportRowsToXlsx } from '../utils/exportExcel';
 import { api } from '../services/api';
 
 export default function TimetableExplorerView({
@@ -25,7 +25,7 @@ export default function TimetableExplorerView({
   rooms,
   labs
 }) {
-  const isSuperUser = currentUser?.role === 'ROLE_SUPER_USER';
+  const isSuperUser = ['ROLE_SUPER_USER', 'ROLE_ADMIN', 'ROLE_HOD'].includes(currentUser?.role);
 
   const [scopeType, setScopeType] = useState(isSuperUser ? 'CLASS' : 'TEACHER');
   const [selectedScopeId, setSelectedScopeId] = useState(
@@ -41,8 +41,8 @@ export default function TimetableExplorerView({
     try {
       const data = await api.getTimetableGrid(scopeType, selectedScopeId);
       setGridData(data);
-    } catch (err) {
-      console.error('Failed to load grid', err);
+    } catch {
+      setGridData(null);
     } finally {
       setLoading(false);
     }
@@ -103,13 +103,11 @@ export default function TimetableExplorerView({
     doc.save(`${gridData.scopeName.replace(/\s+/g, '_')}_Timetable.pdf`);
   };
 
-  // Export to Excel
-  const handleExportExcel = () => {
+  // Export to Excel (formula-safe typed workbook)
+  const handleExportExcel = async () => {
     if (!gridData) return;
     const headers = ['Day', ...gridData.periods.map(p => `Period ${p.periodNumber} (${p.startTime}-${p.endTime})`)];
-    const data = [headers];
-
-    gridData.days.forEach(day => {
+    const rows = gridData.days.map(day => {
       const row = [day];
       gridData.periods.forEach(p => {
         const key = `${day}_${p.periodNumber}`;
@@ -120,13 +118,15 @@ export default function TimetableExplorerView({
           row.push(slots.map(s => `${s.subjectName} (${s.facultyName}, ${s.roomNumber || s.labName})`).join('; '));
         }
       });
-      data.push(row);
+      return row;
     });
 
-    const ws = XLSX.utils.aoa_to_sheet(data);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Timetable');
-    XLSX.writeFile(wb, `${gridData.scopeName.replace(/\s+/g, '_')}_Timetable.xlsx`);
+    await exportRowsToXlsx({
+      headers,
+      rows,
+      sheetName: 'Timetable',
+      fileName: `${gridData.scopeName.replace(/\s+/g, '_')}_Timetable.xlsx`
+    });
   };
 
   const handlePrint = () => {

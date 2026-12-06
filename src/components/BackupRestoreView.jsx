@@ -44,7 +44,19 @@ export default function BackupRestoreView({ onRefreshData }) {
 
   const handleFileChange = (e) => {
     if (e.target.files && e.target.files.length > 0) {
-      setSelectedFile(e.target.files[0]);
+      const file = e.target.files[0];
+      if (!file.name.toLowerCase().endsWith('.json')) {
+        setSelectedFile(null);
+        setError('Only .json backup files are permitted.');
+        return;
+      }
+      if (file.size === 0 || file.size > 5 * 1024 * 1024) {
+        setSelectedFile(null);
+        setError('Backup JSON file must be non-empty and under 5MB.');
+        return;
+      }
+      setError(null);
+      setSelectedFile(file);
     }
   };
 
@@ -67,6 +79,9 @@ export default function BackupRestoreView({ onRefreshData }) {
       fileReader.onload = async (event) => {
         try {
           const parsed = JSON.parse(event.target.result);
+          if (!parsed || typeof parsed !== 'object' || parsed.system !== 'AMSA Overseas Timetable Management System') {
+            throw new Error('Unrecognized backup snapshot structure.');
+          }
           const res = await api.restoreBackup(parsed);
           setRestoreSuccess(res.message || 'Application backup restored successfully.');
           setSelectedFile(null);

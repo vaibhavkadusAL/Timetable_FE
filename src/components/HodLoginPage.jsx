@@ -3,8 +3,8 @@ import { Shield, Lock, User, ArrowRight, CheckCircle2, AlertCircle, Sparkles, Sc
 import { api } from '../services/api';
 
 export default function HodLoginPage({ onLoginSuccess, onNavigate }) {
-  const [username, setUsername] = useState('admin');
-  const [password, setPassword] = useState('admin123');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -13,18 +13,13 @@ export default function HodLoginPage({ onLoginSuccess, onNavigate }) {
     setLoading(true);
     setError(null);
     try {
-      const user = await api.loginHod(username, password);
+      const user = await api.loginHod(username.trim(), password);
       onLoginSuccess(user);
     } catch (err) {
       setError(err.message || 'HOD authorization failed. Ensure you have administrator or academic coordinator privileges.');
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleDemoFill = (u, p) => {
-    setUsername(u);
-    setPassword(p);
   };
 
   return (
@@ -183,32 +178,6 @@ export default function HodLoginPage({ onLoginSuccess, onNavigate }) {
               )}
             </button>
           </form>
-
-          {/* Quick Demo Fill */}
-          <div style={{ marginTop: '24px', padding: '12px', background: 'rgba(255,255,255,0.03)', borderRadius: '8px', border: '1px dashed #334155' }}>
-            <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '1px' }}>
-              Quick Demo Account:
-            </span>
-            <div style={{ marginTop: '8px', display: 'flex', gap: '8px' }}>
-              <button
-                type="button"
-                onClick={() => handleDemoFill('admin', 'admin123')}
-                style={{
-                  flex: 1,
-                  padding: '6px 10px',
-                  background: 'rgba(99, 102, 241, 0.2)',
-                  border: '1px solid rgba(99, 102, 241, 0.4)',
-                  borderRadius: '6px',
-                  color: '#c7d2fe',
-                  fontSize: '0.8rem',
-                  fontWeight: 600,
-                  cursor: 'pointer'
-                }}
-              >
-                👑 HOD: admin / admin123
-              </button>
-            </div>
-          </div>
 
           {/* Navigation Links */}
           <div style={{

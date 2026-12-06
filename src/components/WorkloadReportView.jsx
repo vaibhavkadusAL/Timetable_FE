@@ -15,7 +15,7 @@ import {
 import { api } from '../services/api';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import * as XLSX from 'xlsx';
+import { exportRowsToXlsx } from '../utils/exportExcel';
 
 export default function WorkloadReportView() {
   const [reportData, setReportData] = useState([]);
@@ -28,8 +28,8 @@ export default function WorkloadReportView() {
     try {
       const data = await api.getFacultyWorkloadReport({ department: departmentFilter });
       setReportData(data || []);
-    } catch (err) {
-      console.error('Failed to load workload report', err);
+    } catch {
+      setReportData([]);
     } finally {
       setLoading(false);
     }
@@ -49,26 +49,33 @@ export default function WorkloadReportView() {
     );
   });
 
-  // Export to Excel
-  const handleExportExcel = () => {
-    const rows = filteredData.map((f) => ({
-      'Faculty Name': f.facultyName,
-      'Email': f.email,
-      'Department': f.department,
-      'Designation': f.designation,
-      'Lecture Hours': f.lectureHours,
-      'Practical Hours': f.practicalHours,
-      'Total Weekly Hours': f.totalWeeklyHours,
-      'Max Quota': f.maxWeeklyQuota,
-      'Status': f.status,
-      'Assigned Subjects': (f.assignedSubjects || []).join('; '),
-      'Assigned Batches': (f.assignedBatches || []).join('; ')
-    }));
+  // Export to Excel (formula-safe typed workbook)
+  const handleExportExcel = async () => {
+    const headers = [
+      'Faculty Name', 'Email', 'Department', 'Designation',
+      'Lecture Hours', 'Practical Hours', 'Total Weekly Hours', 'Max Quota',
+      'Status', 'Assigned Subjects', 'Assigned Batches'
+    ];
+    const rows = filteredData.map((f) => [
+      f.facultyName,
+      f.email,
+      f.department,
+      f.designation,
+      f.lectureHours,
+      f.practicalHours,
+      f.totalWeeklyHours,
+      f.maxWeeklyQuota,
+      f.status,
+      (f.assignedSubjects || []).join('; '),
+      (f.assignedBatches || []).join('; ')
+    ]);
 
-    const ws = XLSX.utils.json_to_sheet(rows);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Workload_Report');
-    XLSX.writeFile(wb, `AMSA_Faculty_Workload_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    await exportRowsToXlsx({
+      headers,
+      rows,
+      sheetName: 'Workload_Report',
+      fileName: `AMSA_Faculty_Workload_${new Date().toISOString().slice(0, 10)}.xlsx`
+    });
   };
 
   // Export to PDF

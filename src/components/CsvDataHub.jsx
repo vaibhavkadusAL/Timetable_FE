@@ -45,6 +45,16 @@ export default function CsvDataHub({ onRefreshData }) {
   const handleFileChange = (e) => {
     if (e.target.files && e.target.files.length > 0) {
       const file = e.target.files[0];
+      if (!file.name.toLowerCase().endsWith('.csv')) {
+        setSelectedFile(null);
+        setErrorMsg('Only .csv files are permitted.');
+        return;
+      }
+      if (file.size === 0 || file.size > 2 * 1024 * 1024) {
+        setSelectedFile(null);
+        setErrorMsg('CSV file must be non-empty and under 2MB.');
+        return;
+      }
       setSelectedFile(file);
       setErrorMsg(null);
     }
@@ -74,7 +84,10 @@ export default function CsvDataHub({ onRefreshData }) {
     setErrorMsg(null);
     try {
       const result = await api.commitCsv(selectedEntity, selectedFile);
-      setSuccessMsg(result.message || `Successfully committed ${result.importedCount || 'all'} records.`);
+      const countText = typeof result === 'number'
+        ? `Successfully committed ${result} records.`
+        : (result?.message || `Successfully committed ${result?.importedCount || 'all'} records.`);
+      setSuccessMsg(countText);
       setCurrentStep('success');
       if (onRefreshData) onRefreshData();
     } catch (err) {
@@ -102,15 +115,12 @@ export default function CsvDataHub({ onRefreshData }) {
     URL.revokeObjectURL(url);
   };
 
-  const handleDownloadExport = (exportType) => {
-    if (exportType === 'timetable') {
-      window.open(api.exportTimetableCsvUrl, '_blank');
-    } else if (exportType === 'rooms') {
-      window.open(api.exportRoomsCsvUrl, '_blank');
-    } else if (exportType === 'subjects') {
-      window.open(api.exportSubjectsCsvUrl, '_blank');
-    } else if (exportType === 'faculty') {
-      window.open(api.exportFacultyCsvUrl, '_blank');
+  const handleDownloadExport = async (exportType) => {
+    setErrorMsg(null);
+    try {
+      await api.downloadCsvExport(exportType);
+    } catch (err) {
+      setErrorMsg(err.message || 'Failed to download CSV export.');
     }
   };
 
