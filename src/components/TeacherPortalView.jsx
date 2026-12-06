@@ -156,35 +156,35 @@ export default function TeacherPortalView({ currentUser }) {
   };
 
   return (
-    <div className="view-container" id="teacher-portal-view" style={{ padding: '24px', maxWidth: '1280px', margin: '0 auto' }}>
+    <div className="view-container" id="teacher-portal-view">
       {/* Header Banner */}
       <div style={{
         background: 'linear-gradient(135deg, rgba(147, 51, 234, 0.2) 0%, rgba(236, 72, 153, 0.1) 100%)',
         borderRadius: '16px',
         border: '1px solid rgba(147, 51, 234, 0.3)',
-        padding: '24px 28px',
+        padding: 'clamp(16px, 3.5vw, 24px) clamp(16px, 4vw, 28px)',
         marginBottom: '24px',
         display: 'flex',
         justifyContent: 'space-between',
         alignItems: 'center',
         flexWrap: 'wrap',
-        gap: '20px'
+        gap: '16px'
       }}>
-        <div>
+        <div style={{ minWidth: 0, flex: '1 1 260px' }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 10px', background: 'rgba(147, 51, 234, 0.2)', border: '1px solid rgba(147, 51, 234, 0.4)', borderRadius: '20px', color: '#f3e8ff', fontSize: '0.75rem', fontWeight: 700, marginBottom: '8px' }}>
             <GraduationCap size={14} />
             <span>FACULTY SELF-SERVICE PORTAL</span>
           </div>
-          <h1 style={{ fontSize: '1.8rem', fontWeight: 800, margin: '0 0 4px', letterSpacing: '-0.5px' }}>
+          <h1 style={{ fontSize: 'clamp(1.3rem, 3.2vw, 1.8rem)', fontWeight: 800, margin: '0 0 4px', letterSpacing: '-0.5px' }}>
             Welcome, {profile?.fullName || currentUser?.fullName}
           </h1>
-          <p style={{ color: '#94a3b8', fontSize: '0.9rem', margin: 0 }}>
+          <p style={{ color: '#94a3b8', fontSize: '0.88rem', margin: 0, wordBreak: 'break-word' }}>
             {profile?.designation || 'Faculty'} • Department of {profile?.department || 'Computer Applications'} • Email: {profile?.email || currentUser?.username}
           </p>
         </div>
 
         {/* Tab Switcher */}
-        <div style={{ display: 'flex', gap: '8px', background: '#1e293b', padding: '4px', borderRadius: '10px', border: '1px solid #334155' }}>
+        <div className="tab-bar" style={{ gap: '6px', background: '#1e293b', padding: '4px', borderRadius: '10px', border: '1px solid #334155' }}>
           <button
             onClick={() => setActiveTab('overview')}
             style={{
@@ -251,7 +251,7 @@ export default function TeacherPortalView({ currentUser }) {
       {activeTab === 'overview' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
           {/* Workload Metric Cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '16px' }}>
             <div style={{ background: 'var(--bg-card, #1e293b)', padding: '18px', borderRadius: '14px', border: '1px solid #334155' }}>
               <span style={{ fontSize: '0.78rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '1px' }}>WEEKLY TEACHING LOAD</span>
               <div style={{ fontSize: '2rem', fontWeight: 800, color: '#c084fc', marginTop: '4px' }}>
@@ -278,7 +278,7 @@ export default function TeacherPortalView({ currentUser }) {
           </div>
 
           {/* Today's Classes Spotlight */}
-          <div style={{ background: 'var(--bg-card, #1e293b)', borderRadius: '14px', border: '1px solid #334155', padding: '20px' }}>
+          <div style={{ background: 'var(--bg-card, #1e293b)', borderRadius: '14px', border: '1px solid #334155', padding: 'clamp(14px, 3vw, 20px)' }}>
             <h3 style={{ margin: '0 0 16px', fontSize: '1.1rem', fontWeight: 700, color: '#ffffff', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Clock size={18} color="#c084fc" />
               <span>Today's Teaching Schedule ({todayClasses.length} sessions)</span>
@@ -289,17 +289,17 @@ export default function TeacherPortalView({ currentUser }) {
                 No classes scheduled for today. Enjoy your preparation and research time!
               </div>
             ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 250px), 1fr))', gap: '12px' }}>
                 {todayClasses.map((cls, idx) => (
                   <div key={idx} style={{ background: '#0f172a', border: '1px solid #334155', borderRadius: '10px', padding: '14px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
                       <span style={{ fontSize: '0.78rem', color: '#c084fc', fontWeight: 700 }}>PERIOD {cls.periodNumber ?? cls.periodIndex}</span>
                       <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{cls.timeRange || (cls.startTime && cls.endTime ? `${cls.startTime} - ${cls.endTime}` : '09:00 - 10:00')}</span>
                     </div>
                     <div style={{ fontSize: '1rem', fontWeight: 700, color: '#ffffff' }}>
                       {cls.subjectCode}: {cls.subjectName}
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: '#cbd5e1', marginTop: '4px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px', fontSize: '0.8rem', color: '#cbd5e1', marginTop: '4px' }}>
                       <span>🎓 Batch: {cls.batchName}</span>
                       <span>📍 {cls.roomNumber || cls.labName || 'TBD'}</span>
                     </div>
@@ -310,19 +310,19 @@ export default function TeacherPortalView({ currentUser }) {
           </div>
 
           {/* Assigned Subjects & Batches List */}
-          <div style={{ background: 'var(--bg-card, #1e293b)', borderRadius: '14px', border: '1px solid #334155', padding: '20px' }}>
+          <div style={{ background: 'var(--bg-card, #1e293b)', borderRadius: '14px', border: '1px solid #334155', padding: 'clamp(14px, 3vw, 20px)' }}>
             <h3 style={{ margin: '0 0 16px', fontSize: '1.1rem', fontWeight: 700, color: '#ffffff', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <BookOpen size={18} color="#38bdf8" />
               <span>Assigned Subjects & Batches</span>
             </h3>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '12px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 250px), 1fr))', gap: '12px' }}>
               {subjects.map((sub, idx) => {
                 const subj = sub.subject || sub;
                 const batchName = sub.batchSection?.batchName;
                 return (
                   <div key={idx} style={{ background: '#0f172a', border: '1px solid #334155', borderRadius: '10px', padding: '14px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '6px' }}>
                       <span style={{ padding: '2px 8px', background: 'rgba(99, 102, 241, 0.2)', border: '1px solid rgba(99, 102, 241, 0.4)', borderRadius: '4px', color: '#c7d2fe', fontSize: '0.75rem', fontWeight: 700 }}>
                         {subj.subjectCode}
                       </span>
@@ -350,7 +350,7 @@ export default function TeacherPortalView({ currentUser }) {
             <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#ffffff' }}>
               Weekly Teaching Schedule (Monday – Saturday)
             </div>
-            <div style={{ display: 'flex', gap: '8px' }}>
+            <div className="hero-actions" style={{ display: 'flex', gap: '8px' }}>
               <button
                 onClick={handleExportExcel}
                 style={{
@@ -395,7 +395,7 @@ export default function TeacherPortalView({ currentUser }) {
 
           {/* Grid Table */}
           <div style={{ background: 'var(--bg-card, #1e293b)', borderRadius: '14px', border: '1px solid #334155', overflow: 'hidden' }}>
-            <div style={{ overflowX: 'auto' }}>
+            <div className="table-scroll-wrap">
               <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '850px' }}>
                 <thead>
                   <tr style={{ background: '#0f172a', borderBottom: '2px solid #334155' }}>
@@ -468,8 +468,8 @@ export default function TeacherPortalView({ currentUser }) {
 
       {/* TAB 3: Preferences */}
       {activeTab === 'preferences' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(320px, 420px) 1fr', gap: '24px' }}>
-          <div style={{ background: 'var(--bg-card, #1e293b)', borderRadius: '14px', border: '1px solid #334155', padding: '24px' }}>
+        <div className="responsive-split-wide">
+          <div style={{ background: 'var(--bg-card, #1e293b)', borderRadius: '14px', border: '1px solid #334155', padding: 'clamp(16px, 3vw, 24px)', minWidth: 0 }}>
             <h3 style={{ margin: '0 0 8px', fontSize: '1.1rem', fontWeight: 700, color: '#ffffff' }}>
               Declare Slot Preference
             </h3>
@@ -538,7 +538,7 @@ export default function TeacherPortalView({ currentUser }) {
             </form>
           </div>
 
-          <div style={{ background: 'var(--bg-card, #1e293b)', borderRadius: '14px', border: '1px solid #334155', padding: '24px' }}>
+          <div style={{ background: 'var(--bg-card, #1e293b)', borderRadius: '14px', border: '1px solid #334155', padding: 'clamp(16px, 3vw, 24px)', minWidth: 0 }}>
             <h3 style={{ margin: '0 0 12px', fontSize: '1.1rem', fontWeight: 700, color: '#ffffff' }}>
               Preference Optimization Policy
             </h3>

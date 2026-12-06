@@ -148,7 +148,7 @@ export default function AuthModal({ onLoginSuccess }) {
                 <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '8px' }}>
                   QUICK ONE-CLICK DEMO LOGIN:
                 </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                <div className="responsive-form-2col" style={{ gap: '8px' }}>
                   <button
                     type="button"
                     className="btn btn-outline btn-sm"
@@ -186,7 +186,7 @@ export default function AuthModal({ onLoginSuccess }) {
             )}
           </div>
 
-          <div className="modal-footer" style={{ justifyContent: 'space-between' }}>
+          <div className="modal-footer" style={{ justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
             <button
               type="button"
               className="btn btn-outline btn-sm"

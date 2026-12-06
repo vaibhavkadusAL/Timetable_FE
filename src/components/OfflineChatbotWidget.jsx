@@ -124,11 +124,11 @@ export default function OfflineChatbotWidget() {
     <>
       {/* Floating Toggle Button */}
       <button
-        className="floating-chatbot-btn"
+        className={`floating-chatbot-btn ${isOpen ? 'chatbot-fab-open' : ''}`}
         onClick={() => setIsOpen(!isOpen)}
         title="TARA - Offline Academic Assistant"
         id="btn-floating-chatbot"
-        aria-label="Open TARA Assistant"
+        aria-label={isOpen ? 'Close TARA Assistant' : 'Open TARA Assistant'}
       >
         {isOpen ? <X size={26} /> : <Bot size={28} />}
       </button>
@@ -138,10 +138,11 @@ export default function OfflineChatbotWidget() {
         <div className="chatbot-panel" id="chatbot-dialog-panel" style={{ display: 'flex', flexDirection: 'column' }}>
           {/* Header */}
           <div className="chatbot-header">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1 }}>
               <div style={{
                 width: '38px',
                 height: '38px',
+                flexShrink: 0,
                 borderRadius: 'var(--radius-full)',
                 background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #06b6d4 100%)',
                 display: 'flex',
@@ -152,25 +153,27 @@ export default function OfflineChatbotWidget() {
               }}>
                 <Bot size={22} />
               </div>
-              <div>
-                <div style={{ fontWeight: 800, fontSize: '1rem', letterSpacing: '-0.02em', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontWeight: 800, fontSize: '1rem', letterSpacing: '-0.02em', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                   <span>TARA</span>
                   <span style={{ fontSize: '0.68rem', background: 'rgba(99, 102, 241, 0.25)', color: 'var(--accent-secondary)', padding: '2px 6px', borderRadius: '4px', fontWeight: 600 }}>
                     OFFLINE
                   </span>
                 </div>
-                <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                  <ShieldCheck size={12} color="#10b981" /> Timetable & Academic Resource Assistant
+                <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '4px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                  <ShieldCheck size={12} color="#10b981" style={{ flexShrink: 0 }} />
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>Timetable & Academic Resource Assistant</span>
                 </div>
               </div>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
               <button
                 onClick={handleClearConversation}
                 className="btn-icon btn-secondary"
                 title="Clear Conversation"
-                style={{ width: '32px', height: '32px', opacity: 0.8 }}
+                aria-label="Clear Conversation"
+                style={{ width: '36px', height: '36px', opacity: 0.85 }}
               >
                 <RotateCcw size={15} />
               </button>
@@ -178,7 +181,8 @@ export default function OfflineChatbotWidget() {
                 onClick={() => setIsOpen(false)}
                 className="btn-icon btn-secondary"
                 title="Close"
-                style={{ width: '32px', height: '32px' }}
+                aria-label="Close chatbot"
+                style={{ width: '36px', height: '36px' }}
               >
                 <X size={16} />
               </button>
@@ -194,10 +198,12 @@ export default function OfflineChatbotWidget() {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '6px',
             borderBottom: '1px solid var(--border-color)'
           }}>
             <span>✨ <em>Your Smart Offline Academic Assistant</em></span>
-            <span style={{ color: '#10b981', fontWeight: 600 }}>100% Offline • MySQL DB</span>
+            <span style={{ color: '#10b981', fontWeight: 600 }}>100% Offline • Instant DB</span>
           </div>
 
           {/* Messages Area */}
@@ -239,12 +245,16 @@ export default function OfflineChatbotWidget() {
                             border: '1px solid rgba(99, 102, 241, 0.35)',
                             color: 'var(--accent-secondary)',
                             fontSize: '0.74rem',
-                            padding: '4px 10px',
+                            padding: '5px 10px',
                             borderRadius: 'var(--radius-full)',
                             cursor: 'pointer',
-                            display: 'flex',
+                            display: 'inline-flex',
                             alignItems: 'center',
                             gap: '4px',
+                            maxWidth: '100%',
+                            textAlign: 'left',
+                            whiteSpace: 'normal',
+                            wordBreak: 'break-word',
                             transition: 'all 0.2s'
                           }}
                           onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(99, 102, 241, 0.3)')}
@@ -264,6 +274,8 @@ export default function OfflineChatbotWidget() {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: '8px',
                     marginTop: '10px',
                     paddingTop: '8px',
                     borderTop: '1px solid rgba(255, 255, 255, 0.08)',
@@ -355,6 +367,8 @@ export default function OfflineChatbotWidget() {
               disabled={isTyping || !inputQuery.trim()}
               id="chatbot-send-btn"
               title="Send Query"
+              aria-label="Send Query"
+              style={{ width: '42px', height: '42px', flexShrink: 0 }}
             >
               <Send size={16} />
             </button>

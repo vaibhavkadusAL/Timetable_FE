@@ -34,7 +34,7 @@ export default function HodLoginPage({ onLoginSuccess, onNavigate }) {
       alignItems: 'center',
       justifyContent: 'center',
       background: 'radial-gradient(ellipse at top right, rgba(99, 102, 241, 0.15), transparent 60%), radial-gradient(ellipse at bottom left, rgba(14, 165, 233, 0.12), transparent 60%), var(--bg-primary, #0f172a)',
-      padding: '24px'
+      padding: 'clamp(12px, 4vw, 24px)'
     }}>
       <div style={{
         maxWidth: '480px',
@@ -48,7 +48,7 @@ export default function HodLoginPage({ onLoginSuccess, onNavigate }) {
         {/* Header Ribbon */}
         <div style={{
           background: 'linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%)',
-          padding: '28px 24px',
+          padding: 'clamp(20px, 5vw, 28px) clamp(16px, 4vw, 24px)',
           color: '#ffffff',
           textAlign: 'center',
           position: 'relative'
@@ -79,7 +79,7 @@ export default function HodLoginPage({ onLoginSuccess, onNavigate }) {
         </div>
 
         {/* Form Body */}
-        <div style={{ padding: '28px 24px' }}>
+        <div style={{ padding: 'clamp(18px, 4vw, 28px) clamp(16px, 4vw, 24px)' }}>
           {error && (
             <div style={{
               display: 'flex',
@@ -221,18 +221,17 @@ export default function HodLoginPage({ onLoginSuccess, onNavigate }) {
             textAlign: 'center',
             fontSize: '0.85rem'
           }}>
-            <div style={{ display: 'flex', justifyContent: 'center', gap: '16px' }}>
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', gap: '10px 14px' }}>
               <button
                 onClick={() => onNavigate('teacher-login')}
-                style={{ background: 'none', border: 'none', color: '#38bdf8', cursor: 'pointer', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px' }}
+                style={{ background: 'none', border: 'none', color: '#38bdf8', cursor: 'pointer', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px', padding: '6px 4px' }}
               >
                 <GraduationCap size={15} />
                 <span>Teacher / Faculty Login</span>
               </button>
-              <span style={{ color: '#64748b' }}>|</span>
               <button
                 onClick={() => onNavigate('public-timetable')}
-                style={{ background: 'none', border: 'none', color: '#34d399', cursor: 'pointer', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px' }}
+                style={{ background: 'none', border: 'none', color: '#34d399', cursor: 'pointer', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px', padding: '6px 4px' }}
               >
                 <School size={15} />
                 <span>Public Student Timetable</span>

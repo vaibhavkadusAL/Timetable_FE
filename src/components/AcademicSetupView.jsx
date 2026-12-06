@@ -141,15 +141,15 @@ export default function AcademicSetupView({ onRefreshData }) {
   };
 
   return (
-    <div className="view-container" id="academic-setup-view" style={{ padding: '24px', maxWidth: '1280px', margin: '0 auto' }}>
+    <div className="view-container" id="academic-setup-view">
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
-        <div>
+        <div style={{ minWidth: 0 }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 10px', background: 'rgba(99, 102, 241, 0.15)', border: '1px solid rgba(99, 102, 241, 0.3)', borderRadius: '20px', color: '#c7d2fe', fontSize: '0.75rem', fontWeight: 700, marginBottom: '6px' }}>
             <Layers size={13} />
             <span>INSTITUTION HIERARCHY & STRUCTURE</span>
           </div>
-          <h1 style={{ fontSize: '1.6rem', fontWeight: 800, margin: 0, letterSpacing: '-0.5px' }}>
+          <h1 style={{ fontSize: 'clamp(1.3rem, 2.8vw, 1.6rem)', fontWeight: 800, margin: 0, letterSpacing: '-0.5px' }}>
             Academic Setup & Structure
           </h1>
           <p style={{ color: '#94a3b8', fontSize: '0.88rem', margin: '4px 0 0' }}>
@@ -158,7 +158,7 @@ export default function AcademicSetupView({ onRefreshData }) {
         </div>
 
         {/* Tab Toggle */}
-        <div style={{ display: 'flex', gap: '6px', background: 'var(--bg-card, #1e293b)', padding: '4px', borderRadius: '10px', border: '1px solid #334155' }}>
+        <div className="tab-bar" style={{ background: 'var(--bg-card, #1e293b)', padding: '4px', borderRadius: '10px', border: '1px solid #334155', gap: '6px' }}>
           <button
             onClick={() => setActiveTab('years')}
             style={{
@@ -216,10 +216,10 @@ export default function AcademicSetupView({ onRefreshData }) {
 
       {/* Tab 1: Academic Years */}
       {activeTab === 'years' && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: '24px', alignItems: 'start' }}>
+        <div className="responsive-split-main-first">
           {/* Years List Table */}
-          <div style={{ background: 'var(--bg-card, #1e293b)', borderRadius: '14px', border: '1px solid #334155', overflow: 'hidden' }}>
-            <div style={{ padding: '16px 20px', background: '#0f172a', borderBottom: '1px solid #334155', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ background: 'var(--bg-card, #1e293b)', borderRadius: '14px', border: '1px solid #334155', overflow: 'hidden', minWidth: 0 }}>
+            <div style={{ padding: '16px 20px', background: '#0f172a', borderBottom: '1px solid #334155', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
               <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700, color: '#ffffff' }}>Configured Academic Cycles</h3>
               <button onClick={loadData} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.8rem' }}>
                 <RefreshCw size={14} />
@@ -227,7 +227,7 @@ export default function AcademicSetupView({ onRefreshData }) {
               </button>
             </div>
 
-            <div style={{ overflowX: 'auto' }}>
+            <div className="table-scroll-wrap">
               <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                 <thead>
                   <tr style={{ background: 'rgba(255,255,255,0.02)', borderBottom: '1px solid #334155' }}>
@@ -374,9 +374,9 @@ export default function AcademicSetupView({ onRefreshData }) {
 
       {/* Tab 2: Departments */}
       {activeTab === 'departments' && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 360px', gap: '24px', alignItems: 'start' }}>
+        <div className="responsive-split-main-first">
           {/* Departments Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))', gap: '16px', minWidth: 0 }}>
             {departments.map((dept) => (
               <div key={dept.id} style={{ background: 'var(--bg-card, #1e293b)', borderRadius: '14px', border: '1px solid #334155', padding: '18px', display: 'flex', flexDirection: 'column', position: 'relative' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '10px' }}>
@@ -397,7 +397,7 @@ export default function AcademicSetupView({ onRefreshData }) {
                 <p style={{ fontSize: '0.82rem', color: '#94a3b8', margin: '0 0 12px', flex: 1 }}>
                   {dept.description || 'Undergraduate and Postgraduate Academic Wing.'}
                 </p>
-                <div style={{ paddingTop: '10px', borderTop: '1px solid rgba(255,255,255,0.05)', display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: '#64748b' }}>
+                <div style={{ paddingTop: '10px', borderTop: '1px solid rgba(255,255,255,0.05)', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', fontSize: '0.78rem', color: '#64748b' }}>
                   <span>📍 {dept.building}, {dept.floor}</span>
                   <span>📚 {dept.coursesCount || 2} Programs</span>
                 </div>
@@ -435,7 +435,7 @@ export default function AcademicSetupView({ onRefreshData }) {
                   style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', background: '#0f172a', border: '1px solid #334155', color: '#fff', fontSize: '0.88rem', boxSizing: 'border-box' }}
                 />
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+              <div className="responsive-form-2col" style={{ gap: '10px' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#94a3b8', marginBottom: '4px' }}>Building</label>
                   <input

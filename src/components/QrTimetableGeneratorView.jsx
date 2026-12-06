@@ -40,15 +40,15 @@ export default function QrTimetableGeneratorView({ rooms = [], labs = [], batche
   const currentList = selectedCategory === 'rooms' ? rooms : selectedCategory === 'labs' ? labs : batches;
 
   return (
-    <div className="view-container" id="qr-timetable-view" style={{ padding: '24px', maxWidth: '1280px', margin: '0 auto' }}>
+    <div className="view-container" id="qr-timetable-view">
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
-        <div>
+        <div style={{ minWidth: 0 }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 10px', background: 'rgba(99, 102, 241, 0.15)', border: '1px solid rgba(99, 102, 241, 0.3)', borderRadius: '20px', color: '#c7d2fe', fontSize: '0.75rem', fontWeight: 700, marginBottom: '6px' }}>
             <QrCode size={13} />
             <span>CAMPUS DIGITAL TOUCHPOINTS</span>
           </div>
-          <h1 style={{ fontSize: '1.6rem', fontWeight: 800, margin: 0, letterSpacing: '-0.5px' }}>
+          <h1 style={{ fontSize: 'clamp(1.3rem, 2.8vw, 1.6rem)', fontWeight: 800, margin: 0, letterSpacing: '-0.5px' }}>
             QR Code Placard Generator
           </h1>
           <p style={{ color: '#94a3b8', fontSize: '0.88rem', margin: '4px 0 0' }}>
@@ -80,7 +80,7 @@ export default function QrTimetableGeneratorView({ rooms = [], labs = [], batche
       </div>
 
       {/* Category Tabs */}
-      <div style={{ display: 'flex', gap: '8px', marginBottom: '24px' }}>
+      <div className="tab-bar" style={{ gap: '8px', marginBottom: '24px' }}>
         <button
           onClick={() => setSelectedCategory('rooms')}
           style={{
@@ -143,7 +143,7 @@ export default function QrTimetableGeneratorView({ rooms = [], labs = [], batche
       {/* QR Code Grid */}
       <div style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+        gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))',
         gap: '20px'
       }}>
         {currentList.map((item, idx) => {

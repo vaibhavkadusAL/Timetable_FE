@@ -34,7 +34,7 @@ export default function TeacherLoginPage({ onLoginSuccess, onNavigate }) {
       alignItems: 'center',
       justifyContent: 'center',
       background: 'radial-gradient(ellipse at top right, rgba(168, 85, 247, 0.15), transparent 60%), radial-gradient(ellipse at bottom left, rgba(236, 72, 153, 0.12), transparent 60%), var(--bg-primary, #0f172a)',
-      padding: '24px'
+      padding: 'clamp(12px, 4vw, 24px)'
     }}>
       <div style={{
         maxWidth: '500px',
@@ -48,7 +48,7 @@ export default function TeacherLoginPage({ onLoginSuccess, onNavigate }) {
         {/* Header Ribbon */}
         <div style={{
           background: 'linear-gradient(135deg, #9333ea 0%, #c026d3 100%)',
-          padding: '28px 24px',
+          padding: 'clamp(20px, 5vw, 28px) clamp(16px, 4vw, 24px)',
           color: '#ffffff',
           textAlign: 'center',
           position: 'relative'
@@ -79,7 +79,7 @@ export default function TeacherLoginPage({ onLoginSuccess, onNavigate }) {
         </div>
 
         {/* Form Body */}
-        <div style={{ padding: '28px 24px' }}>
+        <div style={{ padding: 'clamp(18px, 4vw, 28px) clamp(16px, 4vw, 24px)' }}>
           {error && (
             <div style={{
               display: 'flex',
@@ -189,7 +189,7 @@ export default function TeacherLoginPage({ onLoginSuccess, onNavigate }) {
             <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '1px' }}>
               Quick Demo Faculty (Password: Teacher@123):
             </span>
-            <div style={{ marginTop: '8px', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px' }}>
+            <div className="responsive-form-3col" style={{ marginTop: '8px' }}>
               {[
                 { name: 'Dr. Abhishek', user: 'abhishek' },
                 { name: 'Prof. Priya', user: 'priya' },
@@ -232,18 +232,17 @@ export default function TeacherLoginPage({ onLoginSuccess, onNavigate }) {
             textAlign: 'center',
             fontSize: '0.85rem'
           }}>
-            <div style={{ display: 'flex', justifyContent: 'center', gap: '16px' }}>
+            <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap', gap: '10px 14px' }}>
               <button
                 onClick={() => onNavigate('hod-login')}
-                style={{ background: 'none', border: 'none', color: '#818cf8', cursor: 'pointer', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px' }}
+                style={{ background: 'none', border: 'none', color: '#818cf8', cursor: 'pointer', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px', padding: '6px 4px' }}
               >
                 <Shield size={15} />
                 <span>HOD / Academic Coordinator Login</span>
               </button>
-              <span style={{ color: '#64748b' }}>|</span>
               <button
                 onClick={() => onNavigate('public-timetable')}
-                style={{ background: 'none', border: 'none', color: '#34d399', cursor: 'pointer', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px' }}
+                style={{ background: 'none', border: 'none', color: '#34d399', cursor: 'pointer', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px', padding: '6px 4px' }}
               >
                 <School size={15} />
                 <span>Public Student Timetable</span>

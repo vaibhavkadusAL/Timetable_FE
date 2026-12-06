@@ -138,18 +138,18 @@ export default function TimetableExplorerView({
     : [dayFilter];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+    <div className="page-stack">
       {/* Top Filter & Scope Selector Toolbar */}
-      <div className="glass-panel" style={{ padding: '18px 24px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
-          <div>
+      <div className="glass-panel">
+        <div className="hero-header-row">
+          <div style={{ minWidth: 0 }}>
             <h2>Academic Timetable Explorer</h2>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
               Filter by class batch, teaching faculty, classroom, or specialized laboratory.
             </p>
           </div>
 
-          <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          <div className="hero-actions" style={{ gap: '10px' }}>
             <button className="btn btn-secondary btn-sm" onClick={handleExportPdf} title="Download PDF Format">
               <FileText size={15} /> Export PDF
             </button>
@@ -164,8 +164,8 @@ export default function TimetableExplorerView({
 
         {/* Scope Selectors (Super User only) */}
         {isSuperUser && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginTop: '16px', flexWrap: 'wrap', borderTop: '1px solid var(--border-color)', paddingTop: '16px' }}>
-            <div style={{ display: 'flex', gap: '6px' }}>
+          <div className="filter-bar" style={{ gap: '12px', marginTop: '16px', borderTop: '1px solid var(--border-color)', paddingTop: '16px' }}>
+            <div className="tab-bar" style={{ gap: '6px' }}>
               <button
                 className={`btn btn-sm ${scopeType === 'CLASS' ? 'btn-primary' : 'btn-outline'}`}
                 onClick={() => { setScopeType('CLASS'); setSelectedScopeId(batches?.[0]?.id || 1); }}
@@ -202,7 +202,7 @@ export default function TimetableExplorerView({
             {scopeType === 'CLASS' && (
               <select
                 className="form-select"
-                style={{ width: '260px' }}
+                style={{ width: '100%', maxWidth: '280px', flex: '1 1 200px' }}
                 value={selectedScopeId}
                 onChange={(e) => setSelectedScopeId(e.target.value)}
               >
@@ -215,7 +215,7 @@ export default function TimetableExplorerView({
             {scopeType === 'TEACHER' && (
               <select
                 className="form-select"
-                style={{ width: '260px' }}
+                style={{ width: '100%', maxWidth: '280px', flex: '1 1 200px' }}
                 value={selectedScopeId}
                 onChange={(e) => setSelectedScopeId(e.target.value)}
               >
@@ -228,7 +228,7 @@ export default function TimetableExplorerView({
             {scopeType === 'ROOM' && (
               <select
                 className="form-select"
-                style={{ width: '260px' }}
+                style={{ width: '100%', maxWidth: '280px', flex: '1 1 200px' }}
                 value={selectedScopeId}
                 onChange={(e) => setSelectedScopeId(e.target.value)}
               >
@@ -241,7 +241,7 @@ export default function TimetableExplorerView({
             {scopeType === 'LAB' && (
               <select
                 className="form-select"
-                style={{ width: '260px' }}
+                style={{ width: '100%', maxWidth: '280px', flex: '1 1 200px' }}
                 value={selectedScopeId}
                 onChange={(e) => setSelectedScopeId(e.target.value)}
               >
@@ -252,11 +252,11 @@ export default function TimetableExplorerView({
             )}
 
             {/* Day Filter */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginLeft: 'auto' }}>
-              <Filter size={15} color="var(--text-muted)" />
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: '1 1 160px', justifyContent: 'flex-end' }}>
+              <Filter size={15} color="var(--text-muted)" style={{ flexShrink: 0 }} />
               <select
                 className="form-select"
-                style={{ width: '150px' }}
+                style={{ width: '100%', maxWidth: '180px' }}
                 value={dayFilter}
                 onChange={(e) => setDayFilter(e.target.value)}
               >
@@ -274,16 +274,16 @@ export default function TimetableExplorerView({
       </div>
 
       {/* Timetable Interactive Grid */}
-      <div className="glass-panel" style={{ padding: '24px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-          <div>
+      <div className="glass-panel">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
+          <div style={{ minWidth: 0 }}>
             <h3 style={{ color: 'var(--text-primary)' }}>{gridData?.scopeName || 'Loading Schedule...'}</h3>
             <span style={{ fontSize: '0.85rem', color: 'var(--accent-secondary)' }}>
               {gridData?.scopeSubtitle}
             </span>
           </div>
 
-          <div style={{ display: 'flex', gap: '8px' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
             <span className="badge badge-success">Theory: 1h Slot</span>
             <span className="badge badge-purple">Lab Practical: 2h Block</span>
           </div>

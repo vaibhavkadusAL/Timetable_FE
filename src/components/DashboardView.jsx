@@ -72,8 +72,8 @@ export default function DashboardView({
         overflow: 'hidden'
       }}>
         <div style={{ position: 'relative', zIndex: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '20px' }}>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
               <span className="badge badge-success">
                 <CheckCircle2 size={13} /> Active Academic Cycle: 2026-2027
               </span>
@@ -81,13 +81,13 @@ export default function DashboardView({
                 <ShieldCheck size={13} /> Strict Constraint Engine Active
               </span>
             </div>
-            <h1 style={{ fontSize: '1.85rem', marginBottom: '8px' }}>AMSA Academic Timetable & Scheduling Platform</h1>
+            <h1 style={{ fontSize: 'clamp(1.25rem, 3vw, 1.85rem)', marginBottom: '8px', lineHeight: 1.25 }}>AMSA Academic Timetable & Scheduling Platform</h1>
             <p style={{ color: 'var(--text-secondary)', maxWidth: '650px', fontSize: '0.95rem' }}>
               Enterprise constraint-solver engine automating conflict-free timetables across departments, faculty workload quotas, and specialized laboratory allocations.
             </p>
           </div>
 
-          <div style={{ display: 'flex', gap: '12px' }}>
+          <div className="hero-actions" style={{ display: 'flex', gap: '12px' }}>
             <button className="btn btn-primary btn-lg" onClick={() => onNavigate('generation')} id="dashboard-generate-btn">
               <Sparkles size={18} />
               <span>Generate Timetable</span>
@@ -101,7 +101,7 @@ export default function DashboardView({
       </div>
 
       {/* Metric Stat Cards Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
+      <div className="grid-auto-sm">
         <div className="glass-card" style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
           <div style={{ width: '44px', height: '44px', borderRadius: 'var(--radius-md)', background: 'rgba(59, 130, 246, 0.15)', color: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <Building size={22} />
@@ -154,10 +154,10 @@ export default function DashboardView({
       </div>
 
       {/* Real-Time Timetable Engine & Capacity Metrics */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '24px' }}>
+      <div className="grid-auto-lg">
         {/* Verification Card */}
         <div className="glass-panel">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
             <h3>Solver Constraint Integrity</h3>
             <span className="badge badge-success">0 Hard Conflicts</span>
           </div>
@@ -224,11 +224,11 @@ export default function DashboardView({
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: '10px', marginTop: '4px' }}>
-              <button className="btn btn-outline" style={{ flex: 1, fontSize: '0.82rem' }} onClick={() => onNavigate('workload-report')}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', marginTop: '4px' }}>
+              <button className="btn btn-outline" style={{ flex: '1 1 140px', fontSize: '0.82rem' }} onClick={() => onNavigate('workload-report')}>
                 Faculty Workload
               </button>
-              <button className="btn btn-outline" style={{ flex: 1, fontSize: '0.82rem' }} onClick={() => onNavigate('utilization-report')}>
+              <button className="btn btn-outline" style={{ flex: '1 1 140px', fontSize: '0.82rem' }} onClick={() => onNavigate('utilization-report')}>
                 Room Utilization
               </button>
             </div>
@@ -238,12 +238,12 @@ export default function DashboardView({
 
       {/* Quick Operations Strip */}
       <div className="glass-panel">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '16px' }}>
           <h3>Administrative Operations</h3>
           <span className="badge badge-info">Direct Shortcuts</span>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '12px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '12px' }}>
           <button className="btn btn-outline" style={{ justifyContent: 'space-between', padding: '14px 18px' }} onClick={() => onNavigate('academic-setup')}>
             <span style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <Layers size={16} /> Academic Years & Depts

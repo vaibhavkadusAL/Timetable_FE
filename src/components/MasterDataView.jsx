@@ -171,18 +171,18 @@ export default function MasterDataView({
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+    <div className="page-stack">
       {/* Top Banner & Tab Selectors */}
-      <div className="glass-panel" style={{ padding: '18px 24px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
-          <div>
+      <div className="glass-panel">
+        <div className="hero-header-row">
+          <div style={{ minWidth: 0 }}>
             <h2>Master Data Configuration Studio</h2>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem' }}>
               Configure classrooms, specialized laboratories, student batches, curriculum subjects, and weekly hour quotas.
             </p>
           </div>
 
-          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <div className="tab-bar">
             <button
               className={`btn btn-sm ${activeSubTab === 'rooms' ? 'btn-primary' : 'btn-secondary'}`}
               onClick={() => setActiveSubTab('rooms')}
@@ -236,7 +236,7 @@ export default function MasterDataView({
 
       {/* --- TAB 1: ROOMS --- */}
       {activeSubTab === 'rooms' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(300px, 360px) 1fr', gap: '24px' }}>
+        <div className="responsive-split-aside">
           <div className="glass-panel">
             <h3 style={{ marginBottom: '14px' }}>Add New Classroom</h3>
             <form onSubmit={handleAddRoom}>
@@ -264,7 +264,7 @@ export default function MasterDataView({
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div className="responsive-form-2col">
                 <div className="form-group">
                   <label className="form-label">Floor</label>
                   <input
@@ -307,7 +307,7 @@ export default function MasterDataView({
 
           <div className="glass-panel">
             <h3 style={{ marginBottom: '14px' }}>Configured Classrooms ({rooms?.length || 0})</h3>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '14px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 220px), 1fr))', gap: '14px' }}>
               {rooms?.map((r) => (
                 <div key={r.id} className="glass-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                   <div>
@@ -341,7 +341,7 @@ export default function MasterDataView({
 
       {/* --- TAB 2: LABS --- */}
       {activeSubTab === 'labs' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(300px, 360px) 1fr', gap: '24px' }}>
+        <div className="responsive-split-aside">
           <div className="glass-panel">
             <h3 style={{ marginBottom: '14px' }}>Add Specialized Lab</h3>
             <form onSubmit={handleAddLab}>
@@ -369,7 +369,7 @@ export default function MasterDataView({
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div className="responsive-form-2col">
                 <div className="form-group">
                   <label className="form-label">Floor</label>
                   <input
@@ -413,7 +413,7 @@ export default function MasterDataView({
 
           <div className="glass-panel">
             <h3 style={{ marginBottom: '14px' }}>Configured Laboratories ({labs?.length || 0})</h3>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '14px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 220px), 1fr))', gap: '14px' }}>
               {labs?.map((l) => (
                 <div key={l.id} className="glass-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', borderLeft: '4px solid var(--purple)' }}>
                   <div>
@@ -447,7 +447,7 @@ export default function MasterDataView({
 
       {/* --- TAB 3: BATCHES --- */}
       {activeSubTab === 'batches' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(300px, 360px) 1fr', gap: '24px' }}>
+        <div className="responsive-split-aside">
           <div className="glass-panel">
             <h3 style={{ marginBottom: '14px' }}>Add Student Batch / Section</h3>
             <form onSubmit={handleAddBatch}>
@@ -466,7 +466,7 @@ export default function MasterDataView({
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div className="responsive-form-2col">
                 <div className="form-group">
                   <label className="form-label">Semester</label>
                   <input
@@ -523,7 +523,7 @@ export default function MasterDataView({
 
           <div className="glass-panel">
             <h3 style={{ marginBottom: '14px' }}>Active Student Batches ({batches?.length || 0})</h3>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '14px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))', gap: '14px' }}>
               {batches?.map((b) => (
                 <div key={b.id} className="glass-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                   <div>
@@ -557,7 +557,7 @@ export default function MasterDataView({
 
       {/* --- TAB 4: SUBJECTS --- */}
       {activeSubTab === 'subjects' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(300px, 360px) 1fr', gap: '24px' }}>
+        <div className="responsive-split-aside">
           <div className="glass-panel">
             <h3 style={{ marginBottom: '14px' }}>Add New Subject</h3>
             <form onSubmit={handleAddSubject}>
@@ -585,7 +585,7 @@ export default function MasterDataView({
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div className="responsive-form-2col">
                 <div className="form-group">
                   <label className="form-label">Course</label>
                   <input
@@ -637,7 +637,7 @@ export default function MasterDataView({
 
           <div className="glass-panel">
             <h3 style={{ marginBottom: '14px' }}>Curriculum Subject Catalog ({subjects?.length || 0})</h3>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '14px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))', gap: '14px' }}>
               {subjects?.map((s) => (
                 <div key={s.id} className="glass-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                   <div>
@@ -671,7 +671,7 @@ export default function MasterDataView({
 
       {/* --- TAB 5: ALLOCATIONS --- */}
       {activeSubTab === 'allocations' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(320px, 380px) 1fr', gap: '24px' }}>
+        <div className="responsive-split-wide">
           <div className="glass-panel">
             <h3 style={{ marginBottom: '14px' }}>Set Weekly Subject Hours</h3>
             <form onSubmit={handleSaveAlloc}>
@@ -709,7 +709,7 @@ export default function MasterDataView({
                 </select>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+              <div className="responsive-form-2col">
                 <div className="form-group">
                   <label className="form-label">Weekly Lecture Hours (1h)</label>
                   <input
@@ -744,8 +744,8 @@ export default function MasterDataView({
             <h3 style={{ marginBottom: '14px' }}>Subject-Hour Quotas Per Class ({allocations?.length || 0})</h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               {allocations?.map((a) => (
-                <div key={a.id} className="glass-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 18px' }}>
-                  <div>
+                <div key={a.id} className="glass-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', padding: '14px 16px' }}>
+                  <div style={{ minWidth: 0 }}>
                     <div style={{ fontWeight: 700, fontSize: '0.95rem' }}>
                       {a.subject?.subjectCode}: {a.subject?.subjectName}
                     </div>
@@ -754,7 +754,7 @@ export default function MasterDataView({
                     </div>
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                     <span className="badge badge-info">Theory: {a.requiredWeeklyLectureHours}h/wk</span>
                     <span className="badge badge-purple">Practical: {a.requiredWeeklyPracticalHours}h/wk</span>
                     <span className="badge badge-success">Total: {a.totalRequiredHours}h</span>
@@ -777,7 +777,7 @@ export default function MasterDataView({
       {/* --- TAB 6: PERIOD TIMINGS --- */}
       {activeSubTab === 'periods' && (
         <div className="glass-panel">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '16px' }}>
             <div>
               <h3>Institutional Period & Timing Schedule</h3>
               <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
@@ -787,10 +787,10 @@ export default function MasterDataView({
             <span className="badge badge-success">6 Working Days / 6 Periods Daily</span>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '14px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '14px' }}>
             {['Period 1 (09:00 - 10:00)', 'Period 2 (10:00 - 11:00)', 'Period 3 (11:15 - 12:15)', 'Period 4 (12:15 - 13:15)', 'Period 5 (14:00 - 15:00)', 'Period 6 (15:00 - 16:00)'].map((p, idx) => (
               <div key={idx} className="glass-card">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                   <span style={{ fontWeight: 700, fontSize: '0.95rem' }}>{p}</span>
                   <span className="badge badge-info">{idx < 4 ? 'Morning Block' : 'Afternoon Block'}</span>
                 </div>

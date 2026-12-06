@@ -1,9 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { Sparkles, Shield, UserCheck, Moon, Sun, LogOut, CheckCircle2, Bell, School } from 'lucide-react';
+import { Sparkles, Shield, UserCheck, Moon, Sun, LogOut, CheckCircle2, Bell, School, Menu, X } from 'lucide-react';
 import { api } from '../services/api';
 import NotificationCenterModal from './NotificationCenterModal';
 
-export default function Navbar({ currentUser, onSwitchRole, onLogout, theme, onToggleTheme, onNavigate }) {
+export default function Navbar({
+  currentUser,
+  onSwitchRole,
+  onLogout,
+  theme,
+  onToggleTheme,
+  onNavigate,
+  mobileMenuOpen = false,
+  onToggleMobileMenu
+}) {
   const isSuperUser = currentUser?.role === 'ROLE_SUPER_USER' || currentUser?.role === 'ROLE_ADMIN' || currentUser?.role === 'ROLE_HOD';
   const [showNotifications, setShowNotifications] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -29,11 +38,23 @@ export default function Navbar({ currentUser, onSwitchRole, onLogout, theme, onT
   return (
     <header className="top-navbar" id="app-top-navbar">
       <div className="navbar-left">
-        <div className="badge badge-success">
+        {onToggleMobileMenu && (
+          <button
+            type="button"
+            className="mobile-menu-btn"
+            onClick={onToggleMobileMenu}
+            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileMenuOpen}
+            id="btn-mobile-menu-toggle"
+          >
+            {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
+        )}
+        <div className="badge badge-success navbar-status-badge">
           <CheckCircle2 size={14} />
           <span>100% Conflict-Free Engine</span>
         </div>
-        <div className="badge badge-info">
+        <div className="badge badge-info navbar-hide-tablet">
           <Sparkles size={14} />
           <span>TARA Assistant (100% Offline)</span>
         </div>
@@ -59,7 +80,7 @@ export default function Navbar({ currentUser, onSwitchRole, onLogout, theme, onT
           title="Open Public Student Timetable"
         >
           <School size={14} />
-          <span>Public Viewer</span>
+          <span className="navbar-hide-mobile">Public Viewer</span>
         </button>
 
         {/* Notification Bell */}
@@ -93,7 +114,7 @@ export default function Navbar({ currentUser, onSwitchRole, onLogout, theme, onT
         </button>
 
         {/* Quick Role Switcher */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'var(--bg-glass-strong)', padding: '6px 12px', borderRadius: 'var(--radius-full)', border: '1px solid var(--border-color)' }}>
+        <div className="navbar-role-switcher" style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'var(--bg-glass-strong)', padding: '6px 10px', borderRadius: 'var(--radius-full)', border: '1px solid var(--border-color)' }}>
           <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 600 }}>SWITCH VIEW:</span>
           <select
             value={currentUser?.username || 'admin'}
@@ -128,11 +149,11 @@ export default function Navbar({ currentUser, onSwitchRole, onLogout, theme, onT
         </button>
 
         {/* User Role Tag */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', paddingLeft: '8px', borderLeft: '1px solid var(--border-color)' }}>
+        <div className="navbar-user-chip navbar-hide-mobile" style={{ display: 'flex', alignItems: 'center', gap: '10px', paddingLeft: '8px', borderLeft: '1px solid var(--border-color)' }}>
           <div className="user-avatar" style={{ width: '34px', height: '34px', fontSize: '0.85rem' }}>
             {currentUser?.fullName?.charAt(0) || 'U'}
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
+          <div className="navbar-user-meta" style={{ display: 'flex', flexDirection: 'column' }}>
             <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>{currentUser?.fullName}</span>
             <span style={{ fontSize: '0.7rem', color: isSuperUser ? 'var(--accent-secondary)' : 'var(--purple)', fontWeight: 700 }}>
               {isSuperUser ? 'HOD / ADMIN' : 'FACULTY'}
@@ -143,8 +164,9 @@ export default function Navbar({ currentUser, onSwitchRole, onLogout, theme, onT
         <button
           onClick={onLogout}
           className="btn btn-outline btn-sm"
-          style={{ marginLeft: '8px', color: 'var(--danger)', borderColor: 'rgba(239, 68, 68, 0.3)' }}
+          style={{ color: 'var(--danger)', borderColor: 'rgba(239, 68, 68, 0.3)' }}
           title="Sign Out"
+          aria-label="Sign Out"
         >
           <LogOut size={16} />
         </button>

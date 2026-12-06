@@ -102,7 +102,7 @@ export default function ChatbotBenchmarkView() {
   ];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+    <div className="page-stack">
       {/* Top Banner */}
       <div className="glass-panel" style={{
         background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(6, 182, 212, 0.15) 100%)',
@@ -130,7 +130,7 @@ export default function ChatbotBenchmarkView() {
             </p>
           </div>
 
-          <div style={{ display: 'flex', gap: '10px' }}>
+          <div className="hero-actions" style={{ display: 'flex', gap: '10px' }}>
             <button
               className="btn btn-primary btn-lg"
               onClick={handleRunBenchmark}
@@ -166,7 +166,7 @@ export default function ChatbotBenchmarkView() {
       )}
 
       {/* Navigation Tabs */}
-      <div style={{ display: 'flex', gap: '12px', borderBottom: '1px solid var(--border-color)', paddingBottom: '8px' }}>
+      <div className="tab-bar" style={{ gap: '10px', borderBottom: '1px solid var(--border-color)', paddingBottom: '10px' }}>
         <button
           className={`btn ${activeTab === 'BENCHMARK' ? 'btn-primary' : 'btn-secondary'}`}
           onClick={() => setActiveTab('BENCHMARK')}
@@ -192,7 +192,7 @@ export default function ChatbotBenchmarkView() {
         <>
           {/* Metrics Cards */}
           {benchmarkResult && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '16px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))', gap: '16px' }}>
               <div className="glass-card">
                 <div style={{ fontSize: '1.8rem', fontWeight: 800, color: 'var(--accent-secondary)' }}>
                   {benchmarkResult.overallAccuracyPercent}%
@@ -240,7 +240,7 @@ export default function ChatbotBenchmarkView() {
                 </div>
               </div>
 
-              <div style={{ display: 'flex', gap: '8px' }}>
+              <div className="tab-bar" style={{ gap: '8px' }}>
                 <button
                   className={`btn btn-sm ${filterType === 'ALL' ? 'btn-primary' : 'btn-secondary'}`}
                   onClick={() => setFilterType('ALL')}
@@ -281,7 +281,7 @@ export default function ChatbotBenchmarkView() {
             )}
 
             {benchmarkResult && !running && (
-              <div style={{ overflowX: 'auto', maxHeight: '550px', overflowY: 'auto' }}>
+              <div className="table-scroll-wrap" style={{ maxHeight: '550px', overflowY: 'auto' }}>
                 <table className="timetable-table" style={{ fontSize: '0.85rem' }}>
                   <thead>
                     <tr>
@@ -336,7 +336,7 @@ export default function ChatbotBenchmarkView() {
             <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
               <Cpu size={18} color="var(--accent-secondary)" /> TARA 100% Offline NLP Pipeline
             </h3>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '12px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 190px), 1fr))', gap: '12px' }}>
               <div className="glass-card" style={{ padding: '14px' }}>
                 <div style={{ fontWeight: 700, color: 'var(--accent-secondary)', marginBottom: '4px' }}>Stage 0: Greeting & Clarify</div>
                 <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>Instant pattern matcher for conversational greetings & ambiguous short queries.</div>
@@ -365,11 +365,11 @@ export default function ChatbotBenchmarkView() {
             <h3 style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
               <BarChart3 size={18} color="var(--accent-secondary)" /> Intent Categories & Dataset Coverage (720+ Training Examples)
             </h3>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '14px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 250px), 1fr))', gap: '14px' }}>
               {intentCategories.map((cat, idx) => (
                 <div key={idx} className="glass-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '8px' }}>
                   <div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px', marginBottom: '4px' }}>
                       <span className="badge badge-info" style={{ fontSize: '0.72rem' }}>{cat.intent}</span>
                       <span style={{ fontSize: '0.75rem', color: '#10b981', fontWeight: 600 }}>{cat.count}</span>
                     </div>
@@ -406,7 +406,7 @@ export default function ChatbotBenchmarkView() {
               </p>
             </div>
           ) : (
-            <div style={{ overflowX: 'auto' }}>
+            <div className="table-scroll-wrap">
               <table className="timetable-table" style={{ fontSize: '0.85rem' }}>
                 <thead>
                   <tr>

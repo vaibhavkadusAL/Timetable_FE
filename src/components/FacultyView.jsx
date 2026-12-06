@@ -104,7 +104,7 @@ export default function FacultyView({ faculty, subjects, batches, onRefreshData 
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+    <div className="page-stack">
       {/* Header */}
       <div className="glass-panel">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
@@ -131,7 +131,7 @@ export default function FacultyView({ faculty, subjects, batches, onRefreshData 
         )}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(300px, 360px) 1fr', gap: '24px' }}>
+      <div className="responsive-split-aside">
         {/* Add Faculty Form */}
         <div className="glass-panel">
           <h3 style={{ marginBottom: '14px' }}>Add Teacher Account</h3>
@@ -204,7 +204,7 @@ export default function FacultyView({ faculty, subjects, batches, onRefreshData 
         {/* Faculty Cards Directory */}
         <div className="glass-panel">
           <h3 style={{ marginBottom: '16px' }}>Registered Teaching Faculty Directory</h3>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))', gap: '16px' }}>
             {faculty?.map((f) => (
               <div key={f.id} className="glass-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                 <div>
@@ -228,7 +228,7 @@ export default function FacultyView({ faculty, subjects, batches, onRefreshData 
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '16px', paddingTop: '12px', borderTop: '1px solid var(--border-color)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginTop: '16px', paddingTop: '12px', borderTop: '1px solid var(--border-color)' }}>
                   <button
                     onClick={() => handleOpenMappingModal(f)}
                     className="btn btn-outline btn-sm"
@@ -304,13 +304,13 @@ export default function FacultyView({ faculty, subjects, batches, onRefreshData 
                 </div>
 
                 <div style={{ background: 'var(--bg-glass)', padding: '14px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)', marginTop: '12px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
                     <Clock size={15} color="var(--warning)" />
                     <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>Preferred Slot</span>
                     <span className="badge badge-warning" style={{ fontSize: '0.68rem' }}>Preferred, Not Guaranteed</span>
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                  <div className="responsive-form-2col" style={{ gap: '10px' }}>
                     <div>
                       <label className="form-label">Preferred Day</label>
                       <select

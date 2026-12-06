@@ -30,6 +30,7 @@ export default function App() {
   const [initializing, setInitializing] = useState(true);
   const [activeTab, setActiveTab] = useState('dashboard');
   const [theme, setTheme] = useState('dark');
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [currentRoute, setCurrentRoute] = useState(window.location.pathname || '/');
 
   // Master Data Cache
@@ -234,11 +235,23 @@ export default function App() {
 
   return (
     <div className="app-layout" id="app-root-layout">
+      {/* Mobile Sidebar Drawer Backdrop */}
+      <div
+        className={`sidebar-backdrop ${mobileNavOpen ? 'visible' : ''}`}
+        onClick={() => setMobileNavOpen(false)}
+        aria-hidden="true"
+      />
+
       {/* Sidebar Navigation */}
       <Sidebar
         activeTab={effectiveTab}
-        onSelectTab={setActiveTab}
+        onSelectTab={(tab) => {
+          setActiveTab(tab);
+          setMobileNavOpen(false);
+        }}
         currentUser={currentUser}
+        isOpen={mobileNavOpen}
+        onClose={() => setMobileNavOpen(false)}
       />
 
       {/* Main Content Viewport */}
@@ -249,7 +262,12 @@ export default function App() {
           onLogout={handleLogout}
           theme={theme}
           onToggleTheme={handleToggleTheme}
-          onNavigate={navigateTo}
+          onNavigate={(route) => {
+            setMobileNavOpen(false);
+            navigateTo(route);
+          }}
+          mobileMenuOpen={mobileNavOpen}
+          onToggleMobileMenu={() => setMobileNavOpen((prev) => !prev)}
         />
 
         <main className="content-body" id="main-content-body">

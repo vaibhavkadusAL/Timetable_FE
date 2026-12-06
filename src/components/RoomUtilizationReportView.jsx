@@ -63,15 +63,15 @@ export default function RoomUtilizationReportView() {
   });
 
   return (
-    <div className="view-container" id="room-utilization-report-view" style={{ padding: '24px', maxWidth: '1280px', margin: '0 auto' }}>
+    <div className="view-container" id="room-utilization-report-view">
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
-        <div>
+        <div style={{ minWidth: 0 }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 10px', background: 'rgba(14, 165, 233, 0.15)', border: '1px solid rgba(14, 165, 233, 0.3)', borderRadius: '20px', color: '#7dd3fc', fontSize: '0.75rem', fontWeight: 700, marginBottom: '6px' }}>
             <Building2 size={13} />
             <span>INFRASTRUCTURE & OCCUPANCY AUDIT</span>
           </div>
-          <h1 style={{ fontSize: '1.6rem', fontWeight: 800, margin: 0, letterSpacing: '-0.5px' }}>
+          <h1 style={{ fontSize: 'clamp(1.3rem, 2.8vw, 1.6rem)', fontWeight: 800, margin: 0, letterSpacing: '-0.5px' }}>
             Room & Laboratory Space Utilization
           </h1>
           <p style={{ color: '#94a3b8', fontSize: '0.88rem', margin: '4px 0 0' }}>
@@ -81,7 +81,7 @@ export default function RoomUtilizationReportView() {
       </div>
 
       {/* KPI Overview Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px', marginBottom: '24px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '16px', marginBottom: '24px' }}>
         <div style={{ background: 'var(--bg-card, #1e293b)', padding: '18px', borderRadius: '14px', border: '1px solid #334155' }}>
           <span style={{ fontSize: '0.78rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '1px' }}>CLASSROOM UTILIZATION</span>
           <div style={{ fontSize: '2rem', fontWeight: 800, color: '#38bdf8', marginTop: '4px' }}>
@@ -116,18 +116,15 @@ export default function RoomUtilizationReportView() {
       </div>
 
       {/* Filter Toolbar */}
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
+      <div className="filter-bar" style={{
         gap: '12px',
         background: 'var(--bg-card, #1e293b)',
-        padding: '14px 18px',
+        padding: '12px 16px',
         borderRadius: '12px',
         border: '1px solid #334155',
-        marginBottom: '20px',
-        flexWrap: 'wrap'
+        marginBottom: '20px'
       }}>
-        <div style={{ position: 'relative', flex: 1, minWidth: '220px' }}>
+        <div style={{ position: 'relative', flex: '1 1 220px', minWidth: 0 }}>
           <Search size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
           <input
             type="text"
@@ -147,7 +144,7 @@ export default function RoomUtilizationReportView() {
           />
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
           <span style={{ fontSize: '0.82rem', color: '#94a3b8', fontWeight: 600 }}>Day:</span>
           <select
             value={selectedDay}
@@ -160,7 +157,7 @@ export default function RoomUtilizationReportView() {
           </select>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
           <span style={{ fontSize: '0.82rem', color: '#94a3b8', fontWeight: 600 }}>Period:</span>
           <select
             value={selectedPeriod}
@@ -176,7 +173,7 @@ export default function RoomUtilizationReportView() {
 
       {/* Utilization List */}
       <div style={{ background: 'var(--bg-card, #1e293b)', borderRadius: '14px', border: '1px solid #334155', overflow: 'hidden' }}>
-        <div style={{ overflowX: 'auto' }}>
+        <div className="table-scroll-wrap">
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
             <thead>
               <tr style={{ background: '#0f172a', borderBottom: '2px solid #334155' }}>

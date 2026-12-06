@@ -10,7 +10,7 @@ export default function AuditTrailView() {
     setLoading(true);
     try {
       const data = await api.getAuditLogs();
-      setLogs(data || []);
+      setLogs(Array.isArray(data) ? data : (data?.logs || []));
     } catch (err) {
       console.error(err);
     } finally {
@@ -23,7 +23,7 @@ export default function AuditTrailView() {
   }, []);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+    <div className="page-stack">
       {/* Banner */}
       <div className="glass-panel">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
@@ -47,7 +47,7 @@ export default function AuditTrailView() {
         ) : logs.length === 0 ? (
           <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>No audit events recorded yet.</div>
         ) : (
-          <div style={{ overflowX: 'auto', maxHeight: '600px', overflowY: 'auto' }}>
+          <div className="table-scroll-wrap" style={{ maxHeight: '600px', overflowY: 'auto' }}>
             <table className="timetable-table" style={{ fontSize: '0.85rem' }}>
               <thead>
                 <tr>

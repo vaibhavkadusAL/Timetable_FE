@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { Bell, CheckCircle2, Check, X, AlertCircle, Info, Sparkles, RefreshCw } from 'lucide-react';
 import { api } from '../services/api';
 
@@ -44,7 +45,7 @@ export default function NotificationCenterModal({ isOpen, onClose }) {
 
   if (!isOpen) return null;
 
-  return (
+  return createPortal(
     <div style={{
       position: 'fixed',
       top: 0,
@@ -57,7 +58,7 @@ export default function NotificationCenterModal({ isOpen, onClose }) {
       alignItems: 'center',
       justifyContent: 'center',
       zIndex: 1100,
-      padding: '20px'
+      padding: '12px'
     }}>
       <div style={{
         background: '#1e293b',
@@ -65,18 +66,20 @@ export default function NotificationCenterModal({ isOpen, onClose }) {
         border: '1px solid #475569',
         width: '100%',
         maxWidth: '520px',
-        maxHeight: '85vh',
+        maxHeight: '90dvh',
         display: 'flex',
         flexDirection: 'column',
         boxShadow: '0 25px 50px -12px rgba(0,0,0,0.6)'
       }}>
         {/* Modal Header */}
         <div style={{
-          padding: '18px 24px',
+          padding: '16px 18px',
           borderBottom: '1px solid #334155',
           display: 'flex',
           justifyContent: 'space-between',
-          alignItems: 'center'
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '10px'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <div style={{ width: '36px', height: '36px', borderRadius: '8px', background: 'rgba(99, 102, 241, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -109,7 +112,7 @@ export default function NotificationCenterModal({ isOpen, onClose }) {
         </div>
 
         {/* Modal Body */}
-        <div style={{ padding: '16px 20px', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: '10px' }}>
+        <div style={{ padding: '14px 16px', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: '10px' }}>
           {loading ? (
             <div style={{ padding: '40px', textAlign: 'center', color: '#94a3b8' }}>
               Loading notifications...
@@ -133,8 +136,8 @@ export default function NotificationCenterModal({ isOpen, onClose }) {
                   gap: '12px'
                 }}
               >
-                <div style={{ flex: 1 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px 8px', marginBottom: '4px' }}>
                     <span style={{ fontWeight: 700, fontSize: '0.88rem', color: '#ffffff' }}>
                       {n.title}
                     </span>
@@ -173,6 +176,7 @@ export default function NotificationCenterModal({ isOpen, onClose }) {
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

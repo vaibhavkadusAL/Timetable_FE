@@ -62,15 +62,15 @@ export default function TimetableGenerationStudio({ onNavigate, onRefreshData })
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+    <div className="page-stack">
       {/* Top Banner */}
       <div className="glass-panel" style={{
         background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(139, 92, 246, 0.15) 100%)',
         border: '1px solid var(--border-accent)'
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '20px' }}>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
               <span className="badge badge-success">
                 <ShieldCheck size={14} /> Exact Constraint-Satisfaction Solver
               </span>
@@ -84,7 +84,7 @@ export default function TimetableGenerationStudio({ onNavigate, onRefreshData })
             </p>
           </div>
 
-          <div style={{ display: 'flex', gap: '12px' }}>
+          <div className="hero-actions" style={{ display: 'flex', gap: '12px' }}>
             <button
               className="btn btn-outline"
               onClick={handleReset}
@@ -116,7 +116,7 @@ export default function TimetableGenerationStudio({ onNavigate, onRefreshData })
       </div>
 
       {/* Constraint Options Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(320px, 400px) 1fr', gap: '24px' }}>
+      <div className="responsive-split-wide">
         {/* Solver Configuration Panel */}
         <div className="glass-panel">
           <h3 style={{ marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -216,7 +216,7 @@ export default function TimetableGenerationStudio({ onNavigate, onRefreshData })
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '12px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 140px), 1fr))', gap: '12px' }}>
                 <div className="glass-card">
                   <div style={{ fontSize: '1.4rem', fontWeight: 800 }}>{lastResult.totalSessionsScheduled}</div>
                   <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>Total Sessions Scheduled</div>
@@ -277,7 +277,7 @@ export default function TimetableGenerationStudio({ onNavigate, onRefreshData })
                 <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>Actionable Diagnostics ({lastResult.diagnostics?.length || 0}):</div>
                 {lastResult.diagnostics?.map((d, idx) => (
                   <div key={idx} className="glass-card" style={{ borderLeft: '4px solid var(--danger)', padding: '14px 18px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '8px' }}>
                       <span className="badge badge-danger">{d.category}</span>
                       <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{d.batchName}</span>
                     </div>

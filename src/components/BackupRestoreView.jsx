@@ -84,15 +84,15 @@ export default function BackupRestoreView({ onRefreshData }) {
   };
 
   return (
-    <div className="view-container" id="backup-restore-view" style={{ padding: '24px', maxWidth: '1280px', margin: '0 auto' }}>
+    <div className="view-container" id="backup-restore-view">
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
-        <div>
+        <div style={{ minWidth: 0 }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 10px', background: 'rgba(99, 102, 241, 0.15)', border: '1px solid rgba(99, 102, 241, 0.3)', borderRadius: '20px', color: '#c7d2fe', fontSize: '0.75rem', fontWeight: 700, marginBottom: '6px' }}>
             <Database size={13} />
             <span>DISASTER RECOVERY & ARCHIVAL</span>
           </div>
-          <h1 style={{ fontSize: '1.6rem', fontWeight: 800, margin: 0, letterSpacing: '-0.5px' }}>
+          <h1 style={{ fontSize: 'clamp(1.3rem, 2.8vw, 1.6rem)', fontWeight: 800, margin: 0, letterSpacing: '-0.5px' }}>
             System Backup & Data Restoration Center
           </h1>
           <p style={{ color: '#94a3b8', fontSize: '0.88rem', margin: '4px 0 0' }}>
@@ -116,9 +116,9 @@ export default function BackupRestoreView({ onRefreshData }) {
       )}
 
       {/* Grid of Backup Actions */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '24px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: '20px' }}>
         {/* Card 1: Create & Export Backup */}
-        <div style={{ background: 'var(--bg-card, #1e293b)', borderRadius: '16px', border: '1px solid #334155', padding: '24px', display: 'flex', flexDirection: 'column' }}>
+        <div style={{ background: 'var(--bg-card, #1e293b)', borderRadius: '16px', border: '1px solid #334155', padding: 'clamp(16px, 3vw, 24px)', display: 'flex', flexDirection: 'column', minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
             <div style={{ width: '44px', height: '44px', borderRadius: '10px', background: 'rgba(99, 102, 241, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <Download size={22} color="#818cf8" />
@@ -181,7 +181,7 @@ export default function BackupRestoreView({ onRefreshData }) {
         </div>
 
         {/* Card 2: Restore from Backup */}
-        <div style={{ background: 'var(--bg-card, #1e293b)', borderRadius: '16px', border: '1px solid #334155', padding: '24px', display: 'flex', flexDirection: 'column' }}>
+        <div style={{ background: 'var(--bg-card, #1e293b)', borderRadius: '16px', border: '1px solid #334155', padding: 'clamp(16px, 3vw, 24px)', display: 'flex', flexDirection: 'column', minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
             <div style={{ width: '44px', height: '44px', borderRadius: '10px', background: 'rgba(234, 179, 8, 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <UploadCloud size={22} color="#facc15" />

@@ -69,7 +69,7 @@ export default function ManualAdjustmentStudio({ batches, faculty, rooms, labs, 
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+    <div className="page-stack">
       {/* Banner */}
       <div className="glass-panel">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
@@ -99,7 +99,7 @@ export default function ManualAdjustmentStudio({ batches, faculty, rooms, labs, 
         )}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr minmax(320px, 400px)', gap: '24px' }}>
+      <div className="responsive-split-main-first">
         {/* Active Slots Explorer */}
         <div className="glass-panel">
           <h3 style={{ marginBottom: '16px' }}>Select Timetable Slot to Move / Swap ({slots.length})</h3>
@@ -107,7 +107,7 @@ export default function ManualAdjustmentStudio({ batches, faculty, rooms, labs, 
           {loading ? (
             <div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>Loading slots...</div>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '12px', maxHeight: '600px', overflowY: 'auto' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))', gap: '12px', maxHeight: '600px', overflowY: 'auto' }}>
               {slots.map((s) => {
                 const isSelected = selectedSlot?.id === s.id;
                 return (
@@ -122,7 +122,7 @@ export default function ManualAdjustmentStudio({ batches, faculty, rooms, labs, 
                       borderLeft: s.sessionType === 'PRACTICAL' ? '4px solid var(--purple)' : '4px solid var(--accent-secondary)'
                     }}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px' }}>
                       <span style={{ fontWeight: 700, fontSize: '0.95rem' }}>{s.subjectName}</span>
                       <span className="badge badge-info" style={{ fontSize: '0.68rem' }}>
                         {s.dayOfWeek?.substring(0, 3)} P{s.periodNumber}

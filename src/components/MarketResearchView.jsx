@@ -23,7 +23,7 @@ export default function MarketResearchView() {
   const { targetInstitutions, competitorComparison, roiSummary, pitchTalkingPoints } = researchData || {};
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+    <div className="page-stack">
       {/* Top Banner */}
       <div className="glass-panel" style={{
         background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(6, 182, 212, 0.15) 100%)',
@@ -31,7 +31,7 @@ export default function MarketResearchView() {
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px' }}>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
               <span className="badge badge-success">
                 <Award size={13} /> Data Analyst Workstream (Section 5)
               </span>
@@ -48,7 +48,7 @@ export default function MarketResearchView() {
       </div>
 
       {/* ROI & Key Impact Numbers */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 190px), 1fr))', gap: '16px' }}>
         <div className="glass-card">
           <div style={{ fontSize: '1.7rem', fontWeight: 800, color: 'var(--danger)' }}>
             {roiSummary?.manualHoursPerSemester}
@@ -81,11 +81,11 @@ export default function MarketResearchView() {
       {/* Target Institutional Profiles */}
       <div className="glass-panel">
         <h3 style={{ marginBottom: '16px' }}>Target Institution Profiles ({targetInstitutions?.length})</h3>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '16px' }}>
           {targetInstitutions?.map((inst) => (
             <div key={inst.id} className="glass-card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '8px' }}>
                   <span style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--text-primary)' }}>{inst.name}</span>
                   <span className="badge badge-info">{inst.type}</span>
                 </div>
@@ -102,7 +102,7 @@ export default function MarketResearchView() {
                 </div>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '14px', paddingTop: '10px', borderTop: '1px solid var(--border-color)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginTop: '14px', paddingTop: '10px', borderTop: '1px solid var(--border-color)' }}>
                 <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Buyer: {inst.keyDecisionMaker}</span>
                 <span className="badge badge-success" style={{ fontWeight: 700 }}>{inst.estimatedDealValue}</span>
               </div>
@@ -114,7 +114,7 @@ export default function MarketResearchView() {
       {/* Competitor Analysis Matrix */}
       <div className="glass-panel">
         <h3 style={{ marginBottom: '16px' }}>Competitive Landscape & Differentiation Matrix</h3>
-        <div style={{ overflowX: 'auto' }}>
+        <div className="table-scroll-wrap">
           <table className="timetable-table" style={{ fontSize: '0.85rem' }}>
             <thead>
               <tr>

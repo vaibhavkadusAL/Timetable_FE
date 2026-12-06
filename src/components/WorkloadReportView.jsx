@@ -109,15 +109,15 @@ export default function WorkloadReportView() {
   const totalHours = totalLectureHours + totalPracticalHours;
 
   return (
-    <div className="view-container" id="workload-report-view" style={{ padding: '24px', maxWidth: '1280px', margin: '0 auto' }}>
+    <div className="view-container" id="workload-report-view">
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
-        <div>
+        <div style={{ minWidth: 0 }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 10px', background: 'rgba(99, 102, 241, 0.15)', border: '1px solid rgba(99, 102, 241, 0.3)', borderRadius: '20px', color: '#c7d2fe', fontSize: '0.75rem', fontWeight: 700, marginBottom: '6px' }}>
             <Briefcase size={13} />
             <span>EXECUTIVE AUDIT REPORT</span>
           </div>
-          <h1 style={{ fontSize: '1.6rem', fontWeight: 800, margin: 0, letterSpacing: '-0.5px' }}>
+          <h1 style={{ fontSize: 'clamp(1.3rem, 2.8vw, 1.6rem)', fontWeight: 800, margin: 0, letterSpacing: '-0.5px' }}>
             Faculty Teaching Workload & Quota Distribution
           </h1>
           <p style={{ color: '#94a3b8', fontSize: '0.88rem', margin: '4px 0 0' }}>
@@ -126,7 +126,7 @@ export default function WorkloadReportView() {
         </div>
 
         {/* Action Buttons */}
-        <div style={{ display: 'flex', gap: '8px' }}>
+        <div className="hero-actions" style={{ display: 'flex', gap: '8px' }}>
           <button
             onClick={handleExportExcel}
             style={{
@@ -170,7 +170,7 @@ export default function WorkloadReportView() {
       </div>
 
       {/* KPI Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px', marginBottom: '24px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '16px', marginBottom: '24px' }}>
         <div style={{ background: 'var(--bg-card, #1e293b)', padding: '18px', borderRadius: '14px', border: '1px solid #334155' }}>
           <span style={{ fontSize: '0.78rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '1px' }}>TOTAL TEACHING FACULTY</span>
           <div style={{ fontSize: '1.8rem', fontWeight: 800, color: '#ffffff', marginTop: '4px' }}>
@@ -198,18 +198,15 @@ export default function WorkloadReportView() {
       </div>
 
       {/* Filter and Search Bar */}
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
+      <div className="filter-bar" style={{
         gap: '12px',
         background: 'var(--bg-card, #1e293b)',
-        padding: '14px 18px',
+        padding: '12px 16px',
         borderRadius: '12px',
         border: '1px solid #334155',
-        marginBottom: '20px',
-        flexWrap: 'wrap'
+        marginBottom: '20px'
       }}>
-        <div style={{ position: 'relative', flex: 1, minWidth: '220px' }}>
+        <div style={{ position: 'relative', flex: '1 1 220px', minWidth: 0 }}>
           <Search size={16} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: '#64748b' }} />
           <input
             type="text"
@@ -229,7 +226,7 @@ export default function WorkloadReportView() {
           />
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
           <span style={{ fontSize: '0.82rem', color: '#94a3b8', fontWeight: 600 }}>Department:</span>
           <select
             value={departmentFilter}
@@ -253,7 +250,7 @@ export default function WorkloadReportView() {
 
       {/* Workload Table */}
       <div style={{ background: 'var(--bg-card, #1e293b)', borderRadius: '14px', border: '1px solid #334155', overflow: 'hidden' }}>
-        <div style={{ overflowX: 'auto' }}>
+        <div className="table-scroll-wrap">
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
             <thead>
               <tr style={{ background: '#0f172a', borderBottom: '2px solid #334155' }}>
@@ -286,7 +283,7 @@ export default function WorkloadReportView() {
                       {f.practicalHours} hrs
                     </td>
                     <td style={{ padding: '14px 16px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                         <span style={{ fontWeight: 700, color: '#ffffff', fontSize: '0.9rem' }}>
                           {f.totalWeeklyHours}
                         </span>

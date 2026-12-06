@@ -115,15 +115,15 @@ export default function CsvDataHub({ onRefreshData }) {
   };
 
   return (
-    <div className="view-container" id="csv-import-hub-view" style={{ padding: '24px', maxWidth: '1280px', margin: '0 auto' }}>
+    <div className="view-container" id="csv-import-hub-view">
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
-        <div>
+        <div style={{ minWidth: 0 }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '4px 10px', background: 'rgba(99, 102, 241, 0.15)', border: '1px solid rgba(99, 102, 241, 0.3)', borderRadius: '20px', color: '#c7d2fe', fontSize: '0.75rem', fontWeight: 700, marginBottom: '6px' }}>
             <FileSpreadsheet size={13} />
             <span>BULK DATA PIPELINE & VALIDATION</span>
           </div>
-          <h1 style={{ fontSize: '1.6rem', fontWeight: 800, margin: 0, letterSpacing: '-0.5px' }}>
+          <h1 style={{ fontSize: 'clamp(1.3rem, 2.8vw, 1.6rem)', fontWeight: 800, margin: 0, letterSpacing: '-0.5px' }}>
             Excel & CSV Import/Export Center
           </h1>
           <p style={{ color: '#94a3b8', fontSize: '0.88rem', margin: '4px 0 0' }}>
@@ -159,10 +159,11 @@ export default function CsvDataHub({ onRefreshData }) {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: '16px',
-        marginBottom: '28px',
+        flexWrap: 'wrap',
+        gap: '10px 14px',
+        marginBottom: '24px',
         background: 'var(--bg-card, #1e293b)',
-        padding: '16px 24px',
+        padding: '14px 16px',
         borderRadius: '14px',
         border: '1px solid #334155'
       }}>
@@ -192,9 +193,9 @@ export default function CsvDataHub({ onRefreshData }) {
 
       {/* STEP 1: Upload */}
       {currentStep === 'upload' && (
-        <div style={{ display: 'grid', gridTemplateColumns: '320px 1fr', gap: '24px' }}>
+        <div className="responsive-split-aside">
           {/* Entity Selector Column */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0 }}>
             <span style={{ fontSize: '0.78rem', color: '#94a3b8', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '4px' }}>
               Select Entity Type
             </span>
@@ -228,8 +229,8 @@ export default function CsvDataHub({ onRefreshData }) {
           </div>
 
           {/* Upload Drop Zone Card */}
-          <div style={{ background: 'var(--bg-card, #1e293b)', borderRadius: '16px', border: '1px solid #334155', padding: '28px', display: 'flex', flexDirection: 'column' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
+          <div style={{ background: 'var(--bg-card, #1e293b)', borderRadius: '16px', border: '1px solid #334155', padding: 'clamp(16px, 3vw, 28px)', display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: '16px' }}>
               <div>
                 <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#ffffff' }}>
                   Upload {currentEntityConfig.label} CSV
@@ -296,9 +297,9 @@ export default function CsvDataHub({ onRefreshData }) {
             </div>
 
             {/* Sample Preview Box */}
-            <div style={{ background: '#0f172a', padding: '12px 16px', borderRadius: '8px', border: '1px solid #334155', marginBottom: '24px', fontSize: '0.78rem' }}>
+            <div style={{ background: '#0f172a', padding: '12px 14px', borderRadius: '8px', border: '1px solid #334155', marginBottom: '20px', fontSize: '0.78rem', overflowX: 'auto' }}>
               <span style={{ color: '#64748b', fontWeight: 700, display: 'block', marginBottom: '4px' }}>EXPECTED HEADERS & FORMAT:</span>
-              <pre style={{ margin: 0, color: '#38bdf8', fontFamily: 'monospace' }}>{currentEntityConfig.sample}</pre>
+              <pre style={{ margin: 0, color: '#38bdf8', fontFamily: 'monospace', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>{currentEntityConfig.sample}</pre>
             </div>
 
             <button
@@ -357,7 +358,7 @@ export default function CsvDataHub({ onRefreshData }) {
               <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 700, color: '#ffffff' }}>
                 CSV Validation Results: {previewResult.totalRows} Total Rows
               </h3>
-              <div style={{ display: 'flex', gap: '16px', marginTop: '6px', fontSize: '0.85rem' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px 16px', marginTop: '6px', fontSize: '0.85rem' }}>
                 <span style={{ color: '#86efac', fontWeight: 600 }}>✓ {previewResult.validRows} Valid</span>
                 <span style={{ color: previewResult.errorRows > 0 ? '#f87171' : '#94a3b8', fontWeight: 600 }}>
                   ✕ {previewResult.errorRows} Errors Detected
@@ -365,7 +366,7 @@ export default function CsvDataHub({ onRefreshData }) {
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: '10px' }}>
+            <div className="hero-actions" style={{ display: 'flex', gap: '10px' }}>
               <button
                 onClick={handleReset}
                 style={{
@@ -437,7 +438,7 @@ export default function CsvDataHub({ onRefreshData }) {
             <div style={{ padding: '14px 20px', background: '#0f172a', borderBottom: '1px solid #334155', fontWeight: 700, fontSize: '0.9rem', color: '#ffffff' }}>
               Parsed Records Preview (First {previewResult.previewRows?.length || 0} rows)
             </div>
-            <div style={{ overflowX: 'auto' }}>
+            <div className="table-scroll-wrap">
               <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
                 <thead>
                   <tr style={{ background: 'rgba(255,255,255,0.02)', borderBottom: '1px solid #334155' }}>

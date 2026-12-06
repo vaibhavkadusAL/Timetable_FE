@@ -21,17 +21,30 @@ import {
   School
 } from 'lucide-react';
 
-export default function Sidebar({ activeTab, onSelectTab, currentUser }) {
+export default function Sidebar({ activeTab, onSelectTab, currentUser, isOpen = false, onClose }) {
   const isSuperUser = currentUser?.role === 'ROLE_SUPER_USER' || currentUser?.role === 'ROLE_ADMIN' || currentUser?.role === 'ROLE_HOD';
 
   return (
-    <aside className="sidebar" id="app-sidebar">
+    <aside className={`sidebar ${isOpen ? 'mobile-open' : ''}`} id="app-sidebar" aria-label="Main navigation">
       <div className="sidebar-header">
-        <div className="brand-badge">A</div>
-        <div className="brand-info">
-          <h2>AMSA Academic</h2>
-          <span>Enterprise Suite v2.0</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+          <div className="brand-badge">A</div>
+          <div className="brand-info">
+            <h2>AMSA Academic</h2>
+            <span>Enterprise Suite v2.0</span>
+          </div>
         </div>
+        {onClose && (
+          <button
+            type="button"
+            className="sidebar-close-btn"
+            onClick={onClose}
+            aria-label="Close navigation menu"
+            title="Close menu"
+          >
+            ✕
+          </button>
+        )}
       </div>
 
       <div className="sidebar-nav">
