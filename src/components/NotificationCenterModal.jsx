@@ -10,7 +10,7 @@ export default function NotificationCenterModal({ isOpen, onClose }) {
     setLoading(true);
     try {
       const data = await api.getMyNotifications();
-      setNotifications(data || []);
+      setNotifications(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error('Failed to load notifications', err);
     } finally {
@@ -123,8 +123,8 @@ export default function NotificationCenterModal({ isOpen, onClose }) {
               <div
                 key={n.id}
                 style={{
-                  background: n.isRead ? 'rgba(15, 23, 42, 0.5)' : 'rgba(99, 102, 241, 0.12)',
-                  border: `1px solid ${n.isRead ? '#334155' : 'rgba(99, 102, 241, 0.4)'}`,
+                  background: (n.isRead || n.read) ? 'rgba(15, 23, 42, 0.5)' : 'rgba(99, 102, 241, 0.12)',
+                  border: `1px solid ${(n.isRead || n.read) ? '#334155' : 'rgba(99, 102, 241, 0.4)'}`,
                   borderRadius: '10px',
                   padding: '12px 16px',
                   display: 'flex',
@@ -147,7 +147,7 @@ export default function NotificationCenterModal({ isOpen, onClose }) {
                   </p>
                 </div>
 
-                {!n.isRead && (
+                {!(n.isRead || n.read) && (
                   <button
                     onClick={() => handleMarkAsRead(n.id)}
                     style={{

@@ -60,10 +60,11 @@ export default function TeacherPortalView({ currentUser }) {
         api.getTeacherTodayClasses().catch(() => [])
       ]);
       setProfile(profData);
-      setSchedule(schedData || []);
-      setSubjects(subjData || []);
+      setSchedule(Array.isArray(schedData) ? schedData : []);
+      setSubjects(Array.isArray(subjData) ? subjData : []);
       setWorkload(workData);
-      setTodayClasses(todayData || []);
+      const todayList = Array.isArray(todayData) ? todayData : (Array.isArray(todayData?.classes) ? todayData.classes : []);
+      setTodayClasses(todayList);
     } catch (err) {
       setErrorMsg(err.message || 'Failed to load personal teacher profile.');
     } finally {
@@ -96,7 +97,7 @@ export default function TeacherPortalView({ currentUser }) {
   };
 
   const getSlot = (day, pIndex) => {
-    return schedule.find((s) => s.dayOfWeek === day && s.periodIndex === pIndex);
+    return schedule.find((s) => s.dayOfWeek === day && (s.periodNumber ?? s.periodIndex) === pIndex);
   };
 
   // Export Timetable PDF
@@ -116,7 +117,7 @@ export default function TeacherPortalView({ currentUser }) {
       for (let p = 1; p <= 6; p++) {
         const slot = getSlot(day, p);
         if (slot) {
-          row.push(`${slot.subjectCode}\n${slot.batchName || ''}\n${slot.roomNumber || ''}`);
+          row.push(`${slot.subjectCode}\n${slot.batchName || ''}\n${slot.roomNumber || slot.labName || ''}`);
         } else {
           row.push('—');
         }
@@ -140,12 +141,12 @@ export default function TeacherPortalView({ currentUser }) {
   const handleExportExcel = () => {
     const rows = schedule.map((s) => ({
       'Day': s.dayOfWeek,
-      'Period': `Period ${s.periodIndex} (${s.timeRange || ''})`,
+      'Period': `Period ${s.periodNumber ?? s.periodIndex} (${s.timeRange || (s.startTime && s.endTime ? `${s.startTime} - ${s.endTime}` : '')})`,
       'Subject Code': s.subjectCode,
       'Subject Name': s.subjectName,
       'Batch / Class': s.batchName,
-      'Classroom / Lab': s.roomNumber,
-      'Type': s.isLab ? 'LAB PRACTICAL' : 'THEORY LECTURE'
+      'Classroom / Lab': s.roomNumber || s.labName || '',
+      'Type': (s.isLab || s.sessionType === 'PRACTICAL' || s.labName) ? 'LAB PRACTICAL' : 'THEORY LECTURE'
     }));
 
     const ws = XLSX.utils.json_to_sheet(rows);
@@ -292,15 +293,15 @@ export default function TeacherPortalView({ currentUser }) {
                 {todayClasses.map((cls, idx) => (
                   <div key={idx} style={{ background: '#0f172a', border: '1px solid #334155', borderRadius: '10px', padding: '14px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span style={{ fontSize: '0.78rem', color: '#c084fc', fontWeight: 700 }}>PERIOD {cls.periodIndex}</span>
-                      <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{cls.timeRange || '09:00 - 10:00'}</span>
+                      <span style={{ fontSize: '0.78rem', color: '#c084fc', fontWeight: 700 }}>PERIOD {cls.periodNumber ?? cls.periodIndex}</span>
+                      <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{cls.timeRange || (cls.startTime && cls.endTime ? `${cls.startTime} - ${cls.endTime}` : '09:00 - 10:00')}</span>
                     </div>
                     <div style={{ fontSize: '1rem', fontWeight: 700, color: '#ffffff' }}>
                       {cls.subjectCode}: {cls.subjectName}
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: '#cbd5e1', marginTop: '4px' }}>
                       <span>🎓 Batch: {cls.batchName}</span>
-                      <span>📍 Room: {cls.roomNumber}</span>
+                      <span>📍 {cls.roomNumber || cls.labName || 'TBD'}</span>
                     </div>
                   </div>
                 ))}
@@ -316,22 +317,26 @@ export default function TeacherPortalView({ currentUser }) {
             </h3>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '12px' }}>
-              {subjects.map((sub, idx) => (
-                <div key={idx} style={{ background: '#0f172a', border: '1px solid #334155', borderRadius: '10px', padding: '14px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                    <span style={{ padding: '2px 8px', background: 'rgba(99, 102, 241, 0.2)', border: '1px solid rgba(99, 102, 241, 0.4)', borderRadius: '4px', color: '#c7d2fe', fontSize: '0.75rem', fontWeight: 700 }}>
-                      {sub.subjectCode}
-                    </span>
-                    <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{sub.course} Sem {sub.semester}</span>
+              {subjects.map((sub, idx) => {
+                const subj = sub.subject || sub;
+                const batchName = sub.batchSection?.batchName;
+                return (
+                  <div key={idx} style={{ background: '#0f172a', border: '1px solid #334155', borderRadius: '10px', padding: '14px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                      <span style={{ padding: '2px 8px', background: 'rgba(99, 102, 241, 0.2)', border: '1px solid rgba(99, 102, 241, 0.4)', borderRadius: '4px', color: '#c7d2fe', fontSize: '0.75rem', fontWeight: 700 }}>
+                        {subj.subjectCode}
+                      </span>
+                      <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>{subj.course} Sem {subj.semester}</span>
+                    </div>
+                    <h4 style={{ margin: '8px 0 4px', fontSize: '0.95rem', fontWeight: 700, color: '#ffffff' }}>
+                      {subj.subjectName}
+                    </h4>
+                    <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>
+                      {batchName ? `${batchName} • ${sub.sessionType || 'LECTURE'}` : subj.department}
+                    </div>
                   </div>
-                  <h4 style={{ margin: '8px 0 4px', fontSize: '0.95rem', fontWeight: 700, color: '#ffffff' }}>
-                    {sub.subjectName}
-                  </h4>
-                  <div style={{ fontSize: '0.78rem', color: '#94a3b8' }}>
-                    {sub.department}
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         </div>
@@ -427,8 +432,8 @@ export default function TeacherPortalView({ currentUser }) {
                                 display: 'flex',
                                 flexDirection: 'column',
                                 gap: '3px',
-                                background: slot.isLab ? 'rgba(168, 85, 247, 0.25)' : 'rgba(59, 130, 246, 0.2)',
-                                border: `1px solid ${slot.isLab ? 'rgba(168, 85, 247, 0.4)' : 'rgba(59, 130, 246, 0.4)'}`,
+                                background: (slot.isLab || slot.sessionType === 'PRACTICAL' || slot.labName) ? 'rgba(168, 85, 247, 0.25)' : 'rgba(59, 130, 246, 0.2)',
+                                border: `1px solid ${(slot.isLab || slot.sessionType === 'PRACTICAL' || slot.labName) ? 'rgba(168, 85, 247, 0.4)' : 'rgba(59, 130, 246, 0.4)'}`,
                                 borderRadius: '8px',
                                 padding: '8px 10px',
                                 height: '100%',
@@ -441,7 +446,7 @@ export default function TeacherPortalView({ currentUser }) {
                                   {slot.batchName}
                                 </span>
                                 <div style={{ marginTop: 'auto', fontSize: '0.72rem', color: '#94a3b8' }}>
-                                  📍 {slot.roomNumber}
+                                  📍 {slot.roomNumber || slot.labName || 'TBD'}
                                 </div>
                               </div>
                             ) : (

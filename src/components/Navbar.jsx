@@ -12,7 +12,8 @@ export default function Navbar({ currentUser, onSwitchRole, onLogout, theme, onT
     async function checkNotifications() {
       try {
         const notifs = await api.getMyNotifications();
-        const unread = notifs.filter(n => !n.isRead).length;
+        const list = Array.isArray(notifs) ? notifs : [];
+        const unread = list.filter(n => !n.isRead && !n.read).length;
         setUnreadCount(unread);
       } catch (err) {
         // silent fail

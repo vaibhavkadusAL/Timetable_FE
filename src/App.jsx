@@ -23,8 +23,11 @@ import HodLoginPage from './components/HodLoginPage';
 import TeacherLoginPage from './components/TeacherLoginPage';
 import StudentTimetablePublicView from './components/StudentTimetablePublicView';
 
+const isAdminRole = (role) => role === 'ROLE_SUPER_USER' || role === 'ROLE_ADMIN' || role === 'ROLE_HOD';
+
 export default function App() {
   const [currentUser, setCurrentUser] = useState(null);
+  const [initializing, setInitializing] = useState(true);
   const [activeTab, setActiveTab] = useState('dashboard');
   const [theme, setTheme] = useState('dark');
   const [currentRoute, setCurrentRoute] = useState(window.location.pathname || '/');
@@ -67,22 +70,29 @@ export default function App() {
   // Check login on startup
   useEffect(() => {
     const savedUser = api.getCurrentUser();
+    const path = window.location.pathname || '/';
+    const isPublicOrLoginRoute = path === '/hod-login' || path === '/teacher-login' || path === '/timetable' || path.startsWith('/public/');
+
     if (savedUser) {
       setCurrentUser(savedUser);
-      const isHOD = savedUser.role === 'ROLE_SUPER_USER' || savedUser.role === 'ROLE_ADMIN' || savedUser.role === 'ROLE_HOD';
-      if (!isHOD && (activeTab !== 'faculty-portal' && activeTab !== 'timetable' && activeTab !== 'chatbot')) {
+      if (!isAdminRole(savedUser.role) && activeTab !== 'faculty-portal' && activeTab !== 'timetable' && activeTab !== 'chatbot') {
         setActiveTab('faculty-portal');
       }
-    } else {
-      // Default to initial demo login as admin for instant demo evaluation if on root
+      setInitializing(false);
+    } else if (!isPublicOrLoginRoute) {
+      // Default to initial demo login as admin for instant demo evaluation on root
       api.login('admin', 'admin123')
         .then((data) => {
           setCurrentUser(data);
-          loadMasterData();
         })
         .catch(() => {
           // If auto login fails, user can use login portals
+        })
+        .finally(() => {
+          setInitializing(false);
         });
+    } else {
+      setInitializing(false);
     }
   }, []);
 
@@ -113,7 +123,7 @@ export default function App() {
   };
 
   useEffect(() => {
-    if (currentUser) {
+    if (currentUser && isAdminRole(currentUser.role)) {
       loadMasterData();
     }
   }, [currentUser]);
@@ -128,15 +138,15 @@ export default function App() {
       if (username === 'admin') pass = 'admin123';
       const data = await api.login(username, pass);
       setCurrentUser(data);
-      const isHOD = data.role === 'ROLE_SUPER_USER' || data.role === 'ROLE_ADMIN' || data.role === 'ROLE_HOD';
+      const isHOD = isAdminRole(data.role);
       if (isHOD) {
         setActiveTab('dashboard');
         navigateTo('/hod/dashboard');
+        loadMasterData();
       } else {
         setActiveTab('faculty-portal');
         navigateTo('/teacher/dashboard');
       }
-      loadMasterData();
     } catch (err) {
       alert(`Failed to switch role to ${username}: ` + err.message);
     }
@@ -150,15 +160,15 @@ export default function App() {
 
   const handleLoginSuccess = (user, roleType = 'HOD') => {
     setCurrentUser(user);
-    const isHOD = user.role === 'ROLE_SUPER_USER' || user.role === 'ROLE_ADMIN' || user.role === 'ROLE_HOD';
+    const isHOD = isAdminRole(user.role);
     if (isHOD) {
       setActiveTab('dashboard');
       navigateTo('/hod/dashboard');
+      loadMasterData();
     } else {
       setActiveTab('faculty-portal');
       navigateTo('/teacher/dashboard');
     }
-    loadMasterData();
   };
 
   // Check if current route is a dedicated public page
@@ -192,6 +202,16 @@ export default function App() {
         initialRoom={initialRoom}
         initialBatchId={initialBatch}
       />
+    );
+  }
+
+  // Wait briefly while root auto-login completes (waking backend if needed)
+  if (initializing) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: '#0f172a', color: '#e2e8f0', gap: '14px' }}>
+        <div className="spinner"></div>
+        <p style={{ margin: 0, fontSize: '0.95rem', color: '#94a3b8' }}>Connecting to AMSA Academic Platform...</p>
+      </div>
     );
   }
 

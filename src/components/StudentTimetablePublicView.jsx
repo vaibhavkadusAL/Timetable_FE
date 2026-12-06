@@ -19,6 +19,7 @@ import {
 import { api } from '../services/api';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import OfflineChatbotWidget from './OfflineChatbotWidget';
 
 const DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
 const TIME_SLOTS = [
@@ -101,9 +102,9 @@ export default function StudentTimetablePublicView({ onNavigate, initialRoom, in
     fetchSchedule();
   }, [viewMode, selectedBatchId, selectedRoomNumber]);
 
-  // Find slot for day and periodIndex
+  // Find slot for day and periodNumber
   const getSlot = (day, pIndex) => {
-    return scheduleData.find((s) => s.dayOfWeek === day && s.periodIndex === pIndex);
+    return scheduleData.find((s) => s.dayOfWeek === day && (s.periodNumber ?? s.periodIndex) === pIndex);
   };
 
   const handlePrint = () => {
@@ -112,8 +113,9 @@ export default function StudentTimetablePublicView({ onNavigate, initialRoom, in
 
   const handleExportPdf = () => {
     const doc = new jsPDF({ orientation: 'landscape' });
+    const selectedBatch = structure.batches?.find(b => b.id == selectedBatchId);
     const title = viewMode === 'batch'
-      ? `Public Timetable - Batch ${structure.batches?.find(b => b.id == selectedBatchId)?.name || selectedBatchId}`
+      ? `Public Timetable - Batch ${selectedBatch?.batchName || selectedBatch?.name || selectedBatchId}`
       : `Room Timetable - ${selectedRoomNumber}`;
 
     doc.setFontSize(16);
@@ -328,7 +330,7 @@ export default function StudentTimetablePublicView({ onNavigate, initialRoom, in
                 >
                   {structure.batches?.map(b => (
                     <option key={b.id} value={b.id}>
-                      {b.program} - Semester {b.semester} (Div {b.division}) [{b.studentCount} Students]
+                      {b.batchName || `${b.course || b.program} - Semester ${b.semester} (Div ${b.section || b.division})`} [{b.studentCount} Students]
                     </option>
                   ))}
                 </select>
@@ -361,8 +363,8 @@ export default function StudentTimetablePublicView({ onNavigate, initialRoom, in
                   </optgroup>
                   <optgroup label="Laboratories">
                     {structure.labs?.map(l => (
-                      <option key={l.id} value={l.name}>
-                        {l.name} - {l.building} (Cap: {l.capacity})
+                      <option key={l.id} value={l.labName || l.name}>
+                        {l.labName || l.name} - {l.building} (Cap: {l.capacity})
                       </option>
                     ))}
                   </optgroup>
@@ -464,7 +466,7 @@ export default function StudentTimetablePublicView({ onNavigate, initialRoom, in
                 </span>
                 <h3 style={{ fontSize: '1.2rem', fontWeight: 700, margin: '2px 0 0', color: '#ffffff' }}>
                   {viewMode === 'batch'
-                    ? (currentBatchObj ? `${currentBatchObj.program} - Semester ${currentBatchObj.semester} (Division ${currentBatchObj.division})` : 'Class Schedule')
+                    ? (currentBatchObj ? (currentBatchObj.batchName || `${currentBatchObj.course || currentBatchObj.program} - Semester ${currentBatchObj.semester} (Division ${currentBatchObj.section || currentBatchObj.division})`) : 'Class Schedule')
                     : `Room / Lab: ${selectedRoomNumber}`}
                 </h3>
               </div>
@@ -513,8 +515,8 @@ export default function StudentTimetablePublicView({ onNavigate, initialRoom, in
                                 display: 'flex',
                                 flexDirection: 'column',
                                 gap: '4px',
-                                background: slot.isLab ? 'rgba(168, 85, 247, 0.2)' : 'rgba(59, 130, 246, 0.2)',
-                                border: `1px solid ${slot.isLab ? 'rgba(168, 85, 247, 0.4)' : 'rgba(59, 130, 246, 0.4)'}`,
+                                background: (slot.isLab || slot.sessionType === 'PRACTICAL' || slot.labName) ? 'rgba(168, 85, 247, 0.2)' : 'rgba(59, 130, 246, 0.2)',
+                                border: `1px solid ${(slot.isLab || slot.sessionType === 'PRACTICAL' || slot.labName) ? 'rgba(168, 85, 247, 0.4)' : 'rgba(59, 130, 246, 0.4)'}`,
                                 borderRadius: '8px',
                                 padding: '8px 10px',
                                 height: '100%',
@@ -524,7 +526,7 @@ export default function StudentTimetablePublicView({ onNavigate, initialRoom, in
                                   <span style={{ fontWeight: 700, fontSize: '0.82rem', color: '#ffffff' }}>
                                     {slot.subjectCode}
                                   </span>
-                                  {slot.isLab && (
+                                  {(slot.isLab || slot.sessionType === 'PRACTICAL' || slot.labName) && (
                                     <span style={{ fontSize: '0.65rem', background: '#9333ea', color: '#fff', padding: '1px 5px', borderRadius: '4px', fontWeight: 700 }}>
                                       LAB
                                     </span>
@@ -535,7 +537,7 @@ export default function StudentTimetablePublicView({ onNavigate, initialRoom, in
                                 </span>
                                 <div style={{ marginTop: 'auto', display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: '#94a3b8' }}>
                                   <span>👤 {slot.facultyName}</span>
-                                  <span>📍 {slot.roomNumber}</span>
+                                  <span>📍 {slot.roomNumber || slot.labName}</span>
                                 </div>
                               </div>
                             ) : (
@@ -626,6 +628,9 @@ export default function StudentTimetablePublicView({ onNavigate, initialRoom, in
           </div>
         </div>
       )}
+
+      {/* Floating TARA AI Assistant for Students & Public View */}
+      <OfflineChatbotWidget />
     </div>
   );
 }

@@ -53,14 +53,14 @@ export default function DashboardView({
   const totalSubjects = stats?.totalSubjects ?? subjects.length;
   const totalFaculty = stats?.totalFaculty ?? faculty.length;
   const totalDepts = stats?.totalDepartments ?? 2;
-  const completionRate = stats?.timetableCompletionRate ?? 100;
-  const roomUtil = stats?.roomUtilizationRate ?? 52;
-  const labUtil = stats?.labUtilizationRate ?? 44;
+  const completionRate = stats?.timetableCompletionRate ?? stats?.timetableCompletionPercentage ?? 100;
+  const roomUtil = stats?.roomUtilizationRate ?? stats?.overallUtilizationPercent ?? 52;
+  const labUtil = stats?.labUtilizationRate ?? stats?.overallUtilizationPercent ?? 44;
   const freeRooms = stats?.freeClassroomsCount ?? 3;
   const freeLabs = stats?.freeLabsCount ?? 1;
-  const conflictsCount = stats?.activeConflictsCount ?? 0;
+  const conflictsCount = stats?.activeConflictsCount ?? stats?.conflictsCount ?? 0;
   const recentRuns = stats?.recentGenerationRuns || [];
-  const recentAudits = stats?.recentAuditActivities || [];
+  const recentAudits = stats?.recentAuditActivities || stats?.recentAudits || [];
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>

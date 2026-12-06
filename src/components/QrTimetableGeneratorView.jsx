@@ -21,7 +21,7 @@ export default function QrTimetableGeneratorView({ rooms = [], labs = [], batche
     if (type === 'rooms') {
       return `${origin}/timetable?room=${encodeURIComponent(item.roomNumber)}`;
     } else if (type === 'labs') {
-      return `${origin}/timetable?room=${encodeURIComponent(item.name)}`;
+      return `${origin}/timetable?room=${encodeURIComponent(item.labName || item.name)}`;
     } else {
       return `${origin}/timetable?batch=${item.id}`;
     }
@@ -152,8 +152,8 @@ export default function QrTimetableGeneratorView({ rooms = [], labs = [], batche
           const title = selectedCategory === 'rooms'
             ? `Room ${item.roomNumber}`
             : selectedCategory === 'labs'
-            ? item.name
-            : `${item.program} Sem ${item.semester} (${item.division})`;
+            ? (item.labName || item.name)
+            : (item.batchName || `${item.course || item.program} Sem ${item.semester} (${item.section || item.division})`);
 
           const subtitle = selectedCategory === 'rooms'
             ? `${item.building} • Floor ${item.floor} (Cap: ${item.capacity})`
